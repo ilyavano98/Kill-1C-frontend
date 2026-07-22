@@ -18,6 +18,9 @@ import WidgetApp from './WidgetApp';
         return;
     }
 
+    // Определяем базовый URL (хост, с которого загружен скрипт)
+    const baseUrl = new URL(scriptSrc).origin;
+
     // Парсим параметры из URL
     const urlParams = new URLSearchParams(scriptSrc.split('?')[1] || '');
     const widgetId = urlParams.get('id');
@@ -31,7 +34,7 @@ import WidgetApp from './WidgetApp';
     container.id = 'crm-widget-root';
     document.body.appendChild(container);
 
-    // Рендерим виджет
+    // Рендерим виджет с передачей baseUrl и widgetId
     const root = createRoot(container);
-    root.render(<WidgetApp widgetId={widgetId} />);
+    root.render(<WidgetApp widgetId={widgetId} baseUrl={baseUrl} />);
 })();

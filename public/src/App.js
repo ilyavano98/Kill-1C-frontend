@@ -23,6 +23,7 @@ import { NotificationProvider } from './components/NotificationProvider';
 import Settings from "./pages/Settings";
 import WidgetEditor from "./pages/WidgetEditor";
 import AdminRoute from "./components/AdminRoute";
+import CalendarPage from "./pages/CalendarPage";
 
 // Создаём store
 const store = configureStore({
@@ -53,6 +54,7 @@ function App() {
                                 <Route path="/carwashes" element={<CarWashes />} />
                                 <Route path="/washbays" element={<WashBays />} />
                                 <Route path="/load-dashboard" element={<LoadDashboard />} />
+                                <Route path="/calendar" element={<CalendarPage />} />
                                 <Route path="/settings" element={
                                     <AdminRoute>
                                         <Settings />

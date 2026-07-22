@@ -3,23 +3,24 @@ import './styles.css';
 
 const WIDGET_VERSION = process.env.WIDGET_VERSION || '1.0.0';
 
-const WidgetApp = ({ widgetId }) => {
+const WidgetApp = ({ widgetId, baseUrl }) => {
     const [config, setConfig] = useState(null);
     const [loading, setLoading] = useState(true);
     const [open, setOpen] = useState(false);
     const [formData, setFormData] = useState({});
-    const [status, setStatus] = useState(null); // 'idle' | 'success' | 'error'
+    const [status, setStatus] = useState(null);
     const [submitting, setSubmitting] = useState(false);
 
     useEffect(() => {
-        // Загружаем конфиг виджета
         const fetchConfig = async () => {
             try {
-                const response = await fetch(`/api/widgets/${widgetId}/config`);
+                const response = await fetch(`${baseUrl}/api/widgets/${widgetId}/config`);
                 if (!response.ok) throw new Error('Failed to load config');
                 const data = await response.json();
+                if (!data.fields || !Array.isArray(data.fields)) {
+                    throw new Error('Invalid config: fields missing');
+                }
                 setConfig(data);
-                // Инициализируем formData пустыми значениями
                 const initialData = {};
                 data.fields.forEach(field => {
                     initialData[field.id] = '';
@@ -33,7 +34,7 @@ const WidgetApp = ({ widgetId }) => {
             }
         };
         fetchConfig();
-    }, [widgetId]);
+    }, [widgetId, baseUrl]);
 
     const handleChange = (fieldId, value) => {
         setFormData(prev => ({ ...prev, [fieldId]: value }));
@@ -43,22 +44,19 @@ const WidgetApp = ({ widgetId }) => {
         e.preventDefault();
         setSubmitting(true);
         setStatus(null);
-
         try {
-            const response = await fetch(`/api/widgets/${widgetId}/submit`, {
+            const response = await fetch(`${baseUrl}/api/widgets/${widgetId}/submit`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ fields: formData }),
             });
             if (!response.ok) throw new Error('Submit failed');
             setStatus('success');
-            // Через 3 секунды закрываем форму
             setTimeout(() => {
                 setOpen(false);
                 setStatus(null);
-                // Сбрасываем форму (опционально)
                 const resetData = {};
-                config.fields.forEach(field => {
+                config?.fields?.forEach(field => {
                     resetData[field.id] = '';
                 });
                 setFormData(resetData);
@@ -71,6 +69,7 @@ const WidgetApp = ({ widgetId }) => {
         }
     };
 
+    // Если конфиг ещё не загружен или ошибка
     if (loading) {
         return (
             <div className="crm-widget-container">
@@ -81,7 +80,7 @@ const WidgetApp = ({ widgetId }) => {
         );
     }
 
-    if (status === 'error') {
+    if (status === 'error' || !config) {
         return (
             <div className="crm-widget-container">
                 <div className="crm-widget-form open">
@@ -91,12 +90,13 @@ const WidgetApp = ({ widgetId }) => {
         );
     }
 
-    const { config: widgetConfig } = config;
+    // ✅ Теперь точно уверены, что config не undefined
+    const widgetConfig = config;
 
     return (
         <div className="crm-widget-container">
             <button className="crm-widget-button" onClick={() => setOpen(!open)}>
-                {widgetConfig.display.buttonLabel || '✉️'}
+                {widgetConfig.display?.buttonLabel || '✉️'}
             </button>
             <div className={`crm-widget-form ${open ? 'open' : ''}`}>
                 <h3>{widgetConfig.title}</h3>
@@ -127,6 +127,13 @@ const WidgetApp = ({ widgetId }) => {
                                         value={formData[field.id] || ''}
                                         onChange={e => handleChange(field.id, e.target.value)}
                                         rows={3}
+                                    />
+                                ) : field.type === 'datetime-local' ? (
+                                    <input
+                                        type="datetime-local"
+                                        required={field.required}
+                                        value={formData[field.id] || ''}
+                                        onChange={e => handleChange(field.id, e.target.value)}
                                     />
                                 ) : (
                                     <input
