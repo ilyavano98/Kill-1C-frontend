@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Container, Button, Spinner, Modal, ListGroup } from 'react-bootstrap';
+import { Container, Button, Spinner, Modal } from 'react-bootstrap';
 import {
     getAppointments,
     getClients,
@@ -27,10 +27,22 @@ import {
 } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 
-// Вспомогательные функции
+// ---- Утилиты для дат ----
 const getDaysInMonth = (year, month) => new Date(year, month + 1, 0).getDate();
+
+/**
+ * Возвращает номер дня недели для первого дня месяца (0 - воскресенье).
+ * @param {number} year - Год.
+ * @param {number} month - Месяц (0-11).
+ * @returns {number} Номер дня недели (0-6).
+ */
 const getFirstDayOfMonth = (year, month) => new Date(year, month, 1).getDay();
 
+/**
+ * Форматирует время из строки даты в формат "ЧЧ:ММ".
+ * @param {string} dateStr - Строка с датой и временем.
+ * @returns {string} Время в формате "ЧЧ:ММ" или пустая строка при ошибке.
+ */
 const formatTime = (dateStr) => {
     if (!dateStr) return '';
     const date = getDateObject(dateStr);
@@ -38,6 +50,11 @@ const formatTime = (dateStr) => {
     return date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 };
 
+/**
+ * Получает ключ для группировки записей в формате "YYYY-MM-DD".
+ * @param {string} dateStr - Строка с датой и временем.
+ * @returns {string} Ключ в формате "YYYY-MM-DD" или пустая строка при ошибке.
+ */
 const getDateKey = (dateStr) => {
     if (!dateStr) return '';
     const date = getDateObject(dateStr);
@@ -48,15 +65,20 @@ const getDateKey = (dateStr) => {
     return `${year}-${month}-${day}`;
 };
 
+// Названия дней недели с понедельника по воскресенье
 const weekDays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
-// --- Компонент перетаскиваемой записи (упрощённый, без лишних стилей) ---
+// ---- Компоненты перетаскивания ----
 const DraggableAppointment = ({ id, children, disabled }) => {
+    // Хук useDraggable из dnd-kit позволяет сделать элемент перетаскиваемым.
+    // id — уникальный идентификатор (строка), disabled — отключает перетаскивание (на мобилках).
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useDraggable({
         id: id.toString(),
         disabled,
     });
 
+    // Стили применяются во время перетаскивания: убираем прозрачность исходного элемента
+    // и добавляем плавную анимацию.
     const style = {
         transform: CSS.Transform.toString(transform),
         transition: isDragging ? 'none' : 'transform 0.2s ease',
@@ -72,10 +94,11 @@ const DraggableAppointment = ({ id, children, disabled }) => {
     );
 };
 
-// --- Компонент ячейки дня (droppable) ---
+//Компонент ячейки дня (принимает записи)
 const DroppableDay = ({ id, children }) => {
+    // useDroppable — позволяет элементу принимать перетаскиваемые объекты.
+    // isOver — сигнализирует, что над ячейкой находится перетаскиваемый объект.
     const { setNodeRef, isOver } = useDroppable({ id: id.toString() });
-
     return (
         <div
             ref={setNodeRef}
@@ -87,7 +110,8 @@ const DroppableDay = ({ id, children }) => {
     );
 };
 
-const CalendarPage = () => {
+//Хук для работы с данными календаря
+const useCalendarAppointments = (addNotification) => {
     const [appointments, setAppointments] = useState([]);
     const [clients, setClients] = useState([]);
     const [services, setServices] = useState([]);
@@ -96,81 +120,11 @@ const CalendarPage = () => {
     const [bays, setBays] = useState([]);
     const [loading, setLoading] = useState(true);
     const [currentDate, setCurrentDate] = useState(new Date());
-    const [showModal, setShowModal] = useState(false);
-    const [editing, setEditing] = useState(null);
-    const [form, setForm] = useState({
-        dateTime: '',
-        clientId: '',
-        carId: '',
-        serviceId: '',
-        employeeId: '',
-        status: 'pending',
-        price: '',
-        comment: '',
-        washBayId: '',
-    });
-    const { addNotification } = useNotification();
-    const isMobile = useMediaQuery('(max-width: 768px)');
-
-    // Состояние для модалки выбора слота
-    const [showSlotPicker, setShowSlotPicker] = useState(false);
-    const [slotPickerData, setSlotPickerData] = useState({ targetDateKey: '', freeSlots: [], appointmentId: null });
-
-    // Состояние для DragOverlay
-    const [activeId, setActiveId] = useState(null);
-
-    // Локальные данные о занятых слотах (демо)
-    const [busySlots, setBusySlots] = useState({});
-
-    useEffect(() => {
-        const today = new Date();
-        const year = today.getFullYear();
-        const month = today.getMonth();
-        const day = today.getDate();
-
-        const generateBusy = () => {
-            const busy = {};
-            for (let d = -2; d <= 5; d++) {
-                const date = new Date(year, month, day + d);
-                const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-                const count = Math.floor(Math.random() * 3) + 1;
-                const slots = [];
-                for (let i = 0; i < count; i++) {
-                    const hour = 9 + Math.floor(Math.random() * 10);
-                    const minute = Math.random() > 0.5 ? '00' : '30';
-                    slots.push(`${String(hour).padStart(2, '0')}:${minute}`);
-                }
-                busy[key] = slots;
-            }
-            setBusySlots(busy);
-        };
-        generateBusy();
-    }, []);
-
-    const getFreeSlots = (dateKey) => {
-        const occupied = busySlots[dateKey] || [];
-        const allSlots = [];
-        for (let hour = 8; hour <= 21; hour++) {
-            for (let minute of ['00', '30']) {
-                const timeStr = `${String(hour).padStart(2, '0')}:${minute}`;
-                allSlots.push(timeStr);
-            }
-        }
-        return allSlots.filter(slot => !occupied.includes(slot));
-    };
-
-    const sensors = useSensors(
-        useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-        useSensor(KeyboardSensor)
-    );
-
-    useEffect(() => {
-        loadData();
-    }, []);
 
     const loadData = async () => {
         setLoading(true);
         try {
+            // Параллельный запрос всех необходимых данных
             const [appointmentsData, clientsData, servicesData, carsData, employeesData, baysData] = await Promise.all([
                 getAppointments(),
                 getClients(),
@@ -193,10 +147,15 @@ const CalendarPage = () => {
         }
     };
 
+    useEffect(() => {
+        loadData();
+    }, []);
+
     const prevMonth = () => setCurrentDate(prev => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
     const nextMonth = () => setCurrentDate(prev => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
     const goToday = () => setCurrentDate(new Date());
 
+    // Группировка записей по дням (мемоизировано, пересчитывается только при изменении appointments)
     const groupedAppointments = useMemo(() => {
         const groups = {};
         appointments.forEach(app => {
@@ -206,6 +165,7 @@ const CalendarPage = () => {
             if (!groups[key]) groups[key] = [];
             groups[key].push(app);
         });
+        // Сортируем записи внутри каждого дня по времени
         Object.keys(groups).forEach(key => {
             groups[key].sort((a, b) => {
                 const dateA = getDateObject(a.dateTime);
@@ -216,6 +176,7 @@ const CalendarPage = () => {
         return groups;
     }, [appointments]);
 
+    // Функции для получения имён
     const getClientName = (id) => clients.find(c => c.id === id)?.name || id || '—';
     const getClientPhone = (id) => clients.find(c => c.id === id)?.phone || '—';
     const getServiceName = (id) => services.find(s => s.id === id)?.name || id || '—';
@@ -223,7 +184,268 @@ const CalendarPage = () => {
     const getEmployeeName = (id) => employees.find(e => e.id === id)?.name || id || '—';
     const getBayName = (id) => bays.find(b => b.id === id)?.name || id || '—';
 
+    return {
+        appointments,
+        clients,
+        services,
+        cars,
+        employees,
+        bays,
+        loading,
+        currentDate,
+        groupedAppointments,
+        getClientName,
+        getClientPhone,
+        getServiceName,
+        getCarPlate,
+        getEmployeeName,
+        getBayName,
+        loadData,
+        prevMonth,
+        nextMonth,
+        goToday,
+        setCurrentDate,
+    };
+};
+
+// ---- Хук для модалки выбора слота ----
+const useSlotPicker = () => {
+    const [showSlotPicker, setShowSlotPicker] = useState(false);
+    const [slotPickerData, setSlotPickerData] = useState({
+        targetDateKey: '',
+        freeSlots: [],
+        appointmentId: null,
+    });
+
+    return { showSlotPicker, setShowSlotPicker, slotPickerData, setSlotPickerData };
+};
+
+// ---- Хук для перетаскивания (DnD) ----
+const useDragAndDrop = (
+    appointments,
+    loadData,
+    addNotification,
+    getFreeSlots,
+    updateAppointment
+) => {
+    const [activeId, setActiveId] = useState(null);
+    const [slotPickerData, setSlotPickerData] = useState({
+        targetDateKey: '',
+        freeSlots: [],
+        appointmentId: null,
+    });
+    const [showSlotPicker, setShowSlotPicker] = useState(false);
+
+    const sensors = useSensors(
+        useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+        useSensor(KeyboardSensor)
+    );
+
+    const handleDragStart = (event) => {
+        setActiveId(event.active.id);
+    };
+
+    const handleDragEnd = useCallback(
+        async (event) => {
+            const { active, over } = event;
+            setActiveId(null);
+            if (!over) return;
+
+            const appointmentId = active.id;
+            const targetDateKey = over.id;
+
+            const appointment = appointments.find((a) => a.id.toString() === appointmentId);
+            if (!appointment) return;
+
+            const originalDateKey = getDateKey(appointment.dateTime);
+            if (originalDateKey === targetDateKey) return;
+
+            const oldDate = getDateObject(appointment.dateTime);
+            if (!oldDate) return;
+
+            const hours = String(oldDate.getHours()).padStart(2, '0');
+            const minutes = String(oldDate.getMinutes()).padStart(2, '0');
+            const timeStr = `${hours}:${minutes}`;
+
+            const freeSlots = getFreeSlots(targetDateKey, appointment.id);
+            const isSlotFree = freeSlots.includes(timeStr);
+
+            if (isSlotFree) {
+                const targetDateParts = targetDateKey.split('-').map(Number);
+                const newDate = new Date(targetDateParts[0], targetDateParts[1] - 1, targetDateParts[2]);
+                newDate.setHours(oldDate.getHours(), oldDate.getMinutes(), 0, 0);
+
+                const year = newDate.getFullYear();
+                const month = String(newDate.getMonth() + 1).padStart(2, '0');
+                const day = String(newDate.getDate()).padStart(2, '0');
+                const hoursStr = String(newDate.getHours()).padStart(2, '0');
+                const minutesStr = String(newDate.getMinutes()).padStart(2, '0');
+                const newDateTime = `${year}-${month}-${day}T${hoursStr}:${minutesStr}:00`;
+
+                try {
+                    await updateAppointment(appointment.id, { ...appointment, dateTime: newDateTime });
+                    addNotification('Запись перемещена', 'success');
+                    await loadData();
+                } catch (err) {
+                    console.error('DRAG UPDATE ERROR:', err);
+                    addNotification('Ошибка перемещения записи', 'danger');
+                }
+            } else {
+                setSlotPickerData({
+                    targetDateKey,
+                    freeSlots,
+                    appointmentId: appointment.id.toString(),
+                });
+                setShowSlotPicker(true);
+            }
+        },
+        [appointments, loadData, addNotification, updateAppointment, getFreeSlots]
+    );
+
+    const handleSlotSelect = async (selectedTime) => {
+        const { targetDateKey, appointmentId } = slotPickerData;
+        if (!targetDateKey || !appointmentId) {
+            addNotification('Ошибка: не удалось определить день или запись', 'danger');
+            return;
+        }
+
+        const appointment = appointments.find((a) => a.id.toString() === appointmentId);
+        if (!appointment) {
+            addNotification('Запись не найдена', 'danger');
+            return;
+        }
+
+        const oldDate = getDateObject(appointment.dateTime);
+        if (!oldDate) return;
+
+        const [hours, minutes] = selectedTime.split(':').map(Number);
+        const targetDateParts = targetDateKey.split('-').map(Number);
+        const newDate = new Date(targetDateParts[0], targetDateParts[1] - 1, targetDateParts[2]);
+        newDate.setHours(hours, minutes, 0, 0);
+
+        const year = newDate.getFullYear();
+        const month = String(newDate.getMonth() + 1).padStart(2, '0');
+        const day = String(newDate.getDate()).padStart(2, '0');
+        const hoursStr = String(newDate.getHours()).padStart(2, '0');
+        const minutesStr = String(newDate.getMinutes()).padStart(2, '0');
+        const newDateTime = `${year}-${month}-${day}T${hoursStr}:${minutesStr}:00`;
+
+        try {
+            await updateAppointment(appointment.id, { ...appointment, dateTime: newDateTime });
+            addNotification('Запись перемещена на выбранное время', 'success');
+            await loadData();
+        } catch (err) {
+            console.error('SLOT UPDATE ERROR:', err);
+            addNotification('Ошибка обновления записи', 'danger');
+        } finally {
+            setShowSlotPicker(false);
+            setSlotPickerData({ targetDateKey: '', freeSlots: [], appointmentId: null });
+        }
+    };
+
+    return {
+        sensors,
+        activeId,
+        handleDragStart,
+        handleDragEnd,
+        showSlotPicker,
+        setShowSlotPicker,
+        slotPickerData,
+        handleSlotSelect,
+    };
+};
+
+// ---- Функции для работы со слотами (зависят от appointments) ----
+const useSlots = (appointments) => {
+    const getOccupiedSlotsForDay = (dateKey, excludeId = null) => {
+        const occupied = [];
+        appointments.forEach(app => {
+            if (excludeId && app.id === excludeId) return;
+            const appDateKey = getDateKey(app.dateTime);
+            if (appDateKey === dateKey) {
+                const date = getDateObject(app.dateTime);
+                if (date) {
+                    const hours = String(date.getHours()).padStart(2, '0');
+                    const minutes = String(date.getMinutes()).padStart(2, '0');
+                    occupied.push(`${hours}:${minutes}`);
+                }
+            }
+        });
+        return occupied;
+    };
+
+    const getFreeSlots = (dateKey, excludeId = null) => {
+        const occupied = getOccupiedSlotsForDay(dateKey, excludeId);
+        const allSlots = [];
+        for (let hour = 0; hour <= 23; hour++) {
+            for (let minute of ['00', '30']) {
+                const timeStr = `${String(hour).padStart(2, '0')}:${minute}`;
+                allSlots.push(timeStr);
+            }
+        }
+        return allSlots.filter(slot => !occupied.includes(slot));
+    };
+
+    return { getFreeSlots };
+};
+
+// ---- Основной компонент ----
+const CalendarPage = () => {
+    const { addNotification } = useNotification();
+    const isMobile = useMediaQuery('(max-width: 768px)');
+
+    const {
+        appointments,
+        clients,
+        services,
+        cars,
+        employees,
+        bays,
+        loading,
+        currentDate,
+        groupedAppointments,
+        getClientName,
+        getClientPhone,
+        getServiceName,
+        getCarPlate,
+        getEmployeeName,
+        getBayName,
+        loadData,
+        prevMonth,
+        nextMonth,
+        goToday,
+    } = useCalendarAppointments(addNotification);
+
+    const { getFreeSlots } = useSlots(appointments);
+
+    const {
+        sensors,
+        activeId,
+        handleDragStart,
+        handleDragEnd,
+        showSlotPicker,
+        setShowSlotPicker,
+        slotPickerData,
+        handleSlotSelect,
+    } = useDragAndDrop(appointments, loadData, addNotification, getFreeSlots, updateAppointment);
+
+    // Модалка редактирования
+    const [showModal, setShowModal] = useState(false);
+    const [editing, setEditing] = useState(null);
+    const [form, setForm] = useState({
+        dateTime: '',
+        clientId: '',
+        carId: '',
+        serviceId: '',
+        employeeId: '',
+        status: 'pending',
+        price: '',
+        comment: '',
+        washBayId: '',
+    });
+
     const handleAppointmentClick = (app) => {
+        // При клике на запись открываем модалку с предзаполненными данными
         setEditing(app);
         setForm({
             dateTime: app.dateTime || '',
@@ -239,6 +461,7 @@ const CalendarPage = () => {
         setShowModal(true);
     };
 
+    // Создание записи для конкретного дня (через кнопку «+» в ячейке)
     const handleCreateForDay = (year, month, day) => {
         const dateObj = new Date(year, month, day);
         const now = new Date();
@@ -259,6 +482,7 @@ const CalendarPage = () => {
         setShowModal(true);
     };
 
+    // Создание на сегодня (для мобильной кнопки «+»)
     const handleCreateToday = () => {
         const now = new Date();
         const formattedDate = now.toISOString().slice(0, 16);
@@ -277,7 +501,23 @@ const CalendarPage = () => {
         setShowModal(true);
     };
 
+    // Сохранение (создание или обновление) записи
     const saveAppointment = async () => {
+        // ... проверка пересечений
+        const newDateTime = new Date(form.dateTime);
+        const targetDateKey = getDateKey(form.dateTime);
+        const conflicting = appointments.filter(app =>
+            app.id !== editing?.id &&
+            getDateKey(app.dateTime) === targetDateKey &&
+            Math.abs(new Date(app.dateTime) - newDateTime) < 30 * 60 * 1000
+        );
+
+        if (conflicting.length > 0) {
+            // Показать предупреждение (через модалку или confirm)
+            if (!window.confirm('На это время уже есть запись. Продолжить?')) {
+                return;
+            }
+        }
         try {
             const payload = { ...form, price: Number(form.price) };
             if (editing) {
@@ -289,6 +529,7 @@ const CalendarPage = () => {
             }
             setShowModal(false);
             setEditing(null);
+            // Сброс формы
             setForm({
                 dateTime: '',
                 clientId: '',
@@ -307,115 +548,25 @@ const CalendarPage = () => {
         }
     };
 
-    const handleDragStart = (event) => {
-        setActiveId(event.active.id);
-    };
-
-    const handleDragEnd = useCallback(
-        async (event) => {
-            const { active, over } = event;
-            setActiveId(null);
-
-            if (!over) return;
-
-            const appointmentId = active.id;
-            const targetDayKey = over.id;
-
-            const appointment = appointments.find((a) => a.id.toString() === appointmentId);
-            if (!appointment) return;
-
-            const oldDate = getDateObject(appointment.dateTime);
-            if (!oldDate) return;
-
-            const hours = String(oldDate.getHours()).padStart(2, '0');
-            const minutes = String(oldDate.getMinutes()).padStart(2, '0');
-            const timeStr = `${hours}:${minutes}`;
-
-            const freeSlots = getFreeSlots(targetDayKey);
-            const isSlotFree = freeSlots.includes(timeStr);
-
-            if (isSlotFree) {
-                const targetDateParts = targetDayKey.split('-').map(Number);
-                const newDate = new Date(targetDateParts[0], targetDateParts[1] - 1, targetDateParts[2]);
-                newDate.setHours(oldDate.getHours(), oldDate.getMinutes(), 0, 0);
-
-                const offset = -newDate.getTimezoneOffset();
-                const offsetSign = offset >= 0 ? '+' : '-';
-                const offsetHours = String(Math.abs(Math.floor(offset / 60))).padStart(2, '0');
-                const offsetMinutes = String(Math.abs(offset % 60)).padStart(2, '0');
-                const newDateTime = `${newDate.toISOString().slice(0, 19)}${offsetSign}${offsetHours}:${offsetMinutes}`;
-
-                try {
-                    await updateAppointment(appointment.id, { ...appointment, dateTime: newDateTime });
-                    addNotification('Запись перемещена', 'success');
-                    await loadData();
-                } catch (err) {
-                    console.error('DRAG UPDATE ERROR:', err);
-                    addNotification('Ошибка перемещения записи', 'danger');
-                }
-            } else {
-                setSlotPickerData({
-                    targetDayKey,
-                    freeSlots: freeSlots,
-                    appointmentId: appointment.id,
-                });
-                setShowSlotPicker(true);
-            }
-        },
-        [appointments, addNotification, loadData, updateAppointment, busySlots]
-    );
-
-    const handleSlotSelect = async (selectedTime) => {
-        const { targetDateKey, appointmentId } = slotPickerData;
-        const appointment = appointments.find((a) => a.id.toString() === appointmentId);
-        if (!appointment) return;
-
-        const oldDate = getDateObject(appointment.dateTime);
-        if (!oldDate) return;
-
-        const [hours, minutes] = selectedTime.split(':').map(Number);
-        const targetDateParts = targetDateKey.split('-').map(Number);
-        const newDate = new Date(targetDateParts[0], targetDateParts[1] - 1, targetDateParts[2]);
-        newDate.setHours(hours, minutes, 0, 0);
-
-        const offset = -newDate.getTimezoneOffset();
-        const offsetSign = offset >= 0 ? '+' : '-';
-        const offsetHours = String(Math.abs(Math.floor(offset / 60))).padStart(2, '0');
-        const offsetMinutes = String(Math.abs(offset % 60)).padStart(2, '0');
-        const newDateTime = `${newDate.toISOString().slice(0, 19)}${offsetSign}${offsetHours}:${offsetMinutes}`;
-
-        try {
-            await updateAppointment(appointment.id, { ...appointment, dateTime: newDateTime });
-            addNotification('Запись перемещена на выбранное время', 'success');
-            await loadData();
-        } catch (err) {
-            console.error('SLOT UPDATE ERROR:', err);
-            addNotification('Ошибка обновления записи', 'danger');
-        } finally {
-            setShowSlotPicker(false);
-            setSlotPickerData({ targetDateKey: '', freeSlots: [], appointmentId: null });
-        }
-    };
-
-    // Получаем перетаскиваемую запись для DragOverlay
-    const activeAppointment = activeId ? appointments.find(a => a.id.toString() === activeId) : null;
-
     const renderCalendar = () => {
         const year = currentDate.getFullYear();
         const month = currentDate.getMonth();
         const daysInMonth = getDaysInMonth(year, month);
         const firstDay = getFirstDayOfMonth(year, month);
         const today = new Date();
+        // Смещение для начала недели с понедельника (перенос воскресенья в конец)
         const startOffset = firstDay === 0 ? 6 : firstDay - 1;
 
         const cells = [];
+        // Пустые ячейки до начала месяца
         for (let i = 0; i < startOffset; i++) {
-            cells.push(<div key={`empty-${i}`} className="calendar-cell empty"></div>);
+            cells.push(<div key={`empty-${i}`} className="calendar-cell empty" />);
         }
 
+        // Ячейки для каждого дня месяца
         for (let day = 1; day <= daysInMonth; day++) {
             const date = new Date(year, month, day);
-            const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            const key = getDateKey(date.toISOString().split('T')[0]);
             const dayAppointments = groupedAppointments[key] || [];
             const isToday = date.toDateString() === today.toDateString();
 
@@ -423,7 +574,7 @@ const CalendarPage = () => {
                 <DroppableDay key={day} id={key}>
                     <div className="day-number">{day}</div>
                     <div className="day-appointments">
-                        {dayAppointments.map((app) => (
+                        {dayAppointments.map(app => (
                             <DraggableAppointment
                                 key={app.id}
                                 id={app.id.toString()}
@@ -442,6 +593,7 @@ const CalendarPage = () => {
                         ))}
                         {dayAppointments.length === 0 && <div className="no-appointments">—</div>}
                     </div>
+                    {/* Кнопка «+» для быстрого создания записи (только на ПК) */}
                     <button
                         className="add-appointment-btn"
                         onClick={() => handleCreateForDay(year, month, day)}
@@ -455,6 +607,7 @@ const CalendarPage = () => {
         return cells;
     };
 
+    // Индикатор загрузки
     if (loading) {
         return (
             <Container className="text-center my-5">
@@ -464,12 +617,16 @@ const CalendarPage = () => {
         );
     }
 
+    const activeAppointment = activeId ? appointments.find(a => a.id.toString() === activeId) : null;
+
     return (
         <>
             <Container fluid className="py-4">
+                {/* Панель управления месяцем и кнопками */}
                 <div className="d-flex flex-wrap align-items-center justify-content-between mb-4">
                     <h2>Календарь записей</h2>
                     <div className="d-flex flex-wrap align-items-center gap-2">
+                        {/* Мобильная кнопка «+» */}
                         {isMobile && (
                             <Button className="mobile-add-btn" onClick={handleCreateToday} title="Добавить запись">
                                 +
@@ -482,20 +639,21 @@ const CalendarPage = () => {
                             ←
                         </Button>
                         <span className="align-self-center fw-bold month-label">
-              {currentDate.toLocaleString('ru-RU', { month: 'long', year: 'numeric' })}
-            </span>
+                            {currentDate.toLocaleString('ru-RU', { month: 'long', year: 'numeric' })}
+                        </span>
                         <Button variant="outline-secondary" size={isMobile ? 'sm' : 'md'} onClick={nextMonth}>
                             →
                         </Button>
                     </div>
                 </div>
 
+                {/* Сетка календаря */}
                 <div className="calendar-grid">
-                    {weekDays.map((day) => (
-                        <div key={day} className="calendar-header">
-                            {day}
-                        </div>
+                    {/* Заголовки дней недели */}
+                    {weekDays.map(day => (
+                        <div key={day} className="calendar-header">{day}</div>
                     ))}
+                    {/* DndContext — корневой контекст для перетаскивания */}
                     <DndContext
                         sensors={sensors}
                         collisionDetection={closestCenter}
@@ -503,6 +661,7 @@ const CalendarPage = () => {
                         onDragEnd={handleDragEnd}
                     >
                         {renderCalendar()}
+                        {/* DragOverlay — показывает копию перетаскиваемой записи поверх всего */}
                         <DragOverlay>
                             {activeAppointment ? (
                                 <div
@@ -530,6 +689,7 @@ const CalendarPage = () => {
                 </div>
             </Container>
 
+            {/* Модалка выбора слота */}
             <Modal show={showSlotPicker} onHide={() => setShowSlotPicker(false)}>
                 <Modal.Header closeButton>
                     <Modal.Title>Выберите свободное время</Modal.Title>
@@ -539,7 +699,7 @@ const CalendarPage = () => {
                         Для <strong>{slotPickerData.targetDateKey}</strong> выберите свободный слот:
                     </p>
                     <div className="d-flex flex-wrap gap-2">
-                        {slotPickerData.freeSlots.map((time) => (
+                        {slotPickerData.freeSlots.map(time => (
                             <button
                                 key={time}
                                 className="btn btn-outline-primary btn-sm slot-chip"
@@ -560,6 +720,7 @@ const CalendarPage = () => {
                 </Modal.Footer>
             </Modal>
 
+            {/* Модалка редактирования */}
             <AppointmentModal
                 show={showModal}
                 onHide={() => setShowModal(false)}

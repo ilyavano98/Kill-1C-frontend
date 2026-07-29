@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Dropdown } from 'react-bootstrap';
+import { Button, Dropdown, Form } from 'react-bootstrap';
 import { GearIcon } from './icons/GearIcon';
 import { useConfig } from '../hooks/useConfig';
 import {
@@ -75,11 +75,17 @@ const SortableChip = ({ id, label, onRemove }) => {
 const TableEditor = ({ tableName, allColumns, children, isMobile }) => {
     const { draft, setDraftValue, saveConfig, localSaveOnly, cancelEdit: cancelEditHook } = useConfig();
     const [isEditing, setIsEditing] = useState(false);
+    const [editingAliasKey, setEditingAliasKey] = useState(null);
 
     const path = `preferences.tables.${tableName}.visibleColumns`;
+    const aliasesPath = `preferences.tables.${tableName}.columnAliases`;
+
     const visibleColumnKeys =
         draft?.preferences?.tables?.[tableName]?.visibleColumns ||
         allColumns.map(c => c.key);
+
+    const aliases =
+        draft?.preferences?.tables?.[tableName]?.columnAliases || {};
 
     const allColumnKeys = allColumns.map(c => c.key);
 
@@ -114,44 +120,107 @@ const TableEditor = ({ tableName, allColumns, children, isMobile }) => {
         }
     };
 
+    // --- Функции для работы с алиасами ---
+    const handleAliasChange = (key, newAlias) => {
+        setDraftValue(aliasesPath, { ...aliases, [key]: newAlias });
+    };
+
+    const startEditingAlias = (key) => {
+        setEditingAliasKey(key);
+    };
+
+    const finishEditingAlias = (key, newValue) => {
+        if (newValue.trim() === '') {
+            const newAliases = { ...aliases };
+            delete newAliases[key];
+            setDraftValue(aliasesPath, newAliases);
+        } else {
+            handleAliasChange(key, newValue);
+        }
+        setEditingAliasKey(null);
+    };
+
     const toggleEdit = () => setIsEditing(prev => !prev);
 
     const cancelEdit = () => {
         cancelEditHook();
         setIsEditing(false);
+        setEditingAliasKey(null);
     };
 
     const save = () => {
         saveConfig(draft);
         setIsEditing(false);
+        setEditingAliasKey(null);
     };
 
     const localSave = () => {
         localSaveOnly();
         setIsEditing(false);
+        setEditingAliasKey(null);
     };
 
     const processedColumns = visibleColumnKeys
         .map(key => allColumns.find(col => col.key === key))
         .filter(Boolean)
-        .map(col => ({
-            ...col,
-            header: isEditing ? (
-                <div className="d-flex align-items-center justify-content-between">
-                    <span>{col.label}</span>
-                    <button
-                        className="btn btn-sm btn-outline-danger ms-2"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            removeColumn(col.key);
-                        }}
-                        style={{ lineHeight: 1, padding: '2px 6px' }}
-                    >
-                        ✕
-                    </button>
-                </div>
-            ) : undefined,
-        }));
+        .map(col => {
+            const alias = aliases[col.key] || '';
+            const displayLabel = alias || col.label;
+
+            const newCol = {
+                ...col,
+                label: displayLabel,
+            };
+
+            if (isEditing) {
+                const isEditingThis = editingAliasKey === col.key;
+                newCol.header = (
+                    <div className="d-flex align-items-center justify-content-between">
+                        {isEditingThis ? (
+                            <Form.Control
+                                type="text"
+                                size="sm"
+                                defaultValue={alias}
+                                autoFocus
+                                onBlur={(e) => finishEditingAlias(col.key, e.target.value)}
+                                onKeyDown={(e) => {
+                                    e.stopPropagation(); // <-- исправлено: пробел теперь работает
+                                    if (e.key === 'Enter') {
+                                        finishEditingAlias(col.key, e.target.value);
+                                    }
+                                    if (e.key === 'Escape') {
+                                        setEditingAliasKey(null);
+                                    }
+                                }}
+                                onClick={(e) => e.stopPropagation()}
+                                style={{ width: '100px', display: 'inline-block' }}
+                            />
+                        ) : (
+                            <span
+                                className="editable-label"
+                                onClick={() => startEditingAlias(col.key)}
+                                style={{ cursor: 'pointer', borderBottom: '1px dashed #aaa' }}
+                                title="Кликните, чтобы изменить название"
+                            >
+                                {displayLabel}
+                            </span>
+                        )}
+                        <button
+                            className="btn btn-sm btn-outline-danger ms-2"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                removeColumn(col.key);
+                            }}
+                            style={{ lineHeight: 1, padding: '2px 6px' }}
+                        >
+                            ✕
+                        </button>
+                    </div>
+                );
+            }
+
+            return newCol;
+        });
 
     return (
         <>
@@ -183,7 +252,6 @@ const TableEditor = ({ tableName, allColumns, children, isMobile }) => {
             {isEditing && (
                 <div className="mb-3 p-2 border rounded">
                     {isMobile ? (
-                        // Мобильная версия — чипсы в вертикальный список с анимацией
                         <div className="mb-2">
                             <span className="me-2 d-block mb-1">Порядок колонок (перетащите):</span>
                             <DndContext
@@ -197,7 +265,8 @@ const TableEditor = ({ tableName, allColumns, children, isMobile }) => {
                                 >
                                     <div className="d-flex flex-column gap-2">
                                         {visibleColumnKeys.map(key => {
-                                            const label = allColumns.find(c => c.key === key)?.label || key;
+                                            const alias = aliases[key] || '';
+                                            const label = alias || allColumns.find(c => c.key === key)?.label || key;
                                             return (
                                                 <SortableChip
                                                     key={key}
@@ -212,9 +281,8 @@ const TableEditor = ({ tableName, allColumns, children, isMobile }) => {
                             </DndContext>
                         </div>
                     ) : (
-                        // ПК версия — подсказка
                         <div className="mb-2">
-                            <span className="me-2">Перетащите заголовки колонок, чтобы изменить порядок</span>
+                            <span className="me-2">Перетащите заголовки колонок, чтобы изменить порядок. Кликните на название колонки, чтобы изменить его.</span>
                         </div>
                     )}
 
@@ -229,7 +297,7 @@ const TableEditor = ({ tableName, allColumns, children, isMobile }) => {
                                     .filter(key => !visibleColumnKeys.includes(key))
                                     .map(key => (
                                         <Dropdown.Item key={key} onClick={() => addColumn(key)}>
-                                            {allColumns.find(c => c.key === key)?.label || key}
+                                            {aliases[key] || allColumns.find(c => c.key === key)?.label || key}
                                         </Dropdown.Item>
                                     ))}
                             </Dropdown.Menu>

@@ -277,6 +277,60 @@ export const DataTable = ({
 
     const shouldEnableDnd = onReorder && !effectiveIsMobile;
 
+    // Формируем содержимое таблицы
+    const tableContent = (
+        <Table striped bordered hover responsive>
+            <thead>
+            <tr>
+                {shouldEnableDnd ? (
+                    <SortableContext
+                        items={columnKeys}
+                        strategy={horizontalListSortingStrategy}
+                    >
+                        {columns.map(col => (
+                            <SortableTh
+                                key={col.key}
+                                id={col.key}
+                                onClick={(e) => handleSort(col.key, e)}
+                                style={{ cursor: isEditing ? 'default' : 'pointer' }}
+                            >
+                                {renderHeader(col)}
+                            </SortableTh>
+                        ))}
+                    </SortableContext>
+                ) : (
+                    columns.map(col => (
+                        <th
+                            key={col.key}
+                            onClick={(e) => handleSort(col.key, e)}
+                            style={{ cursor: isEditing ? 'default' : 'pointer' }}
+                        >
+                            {renderHeader(col)}
+                        </th>
+                    ))
+                )}
+                {(onEdit || onDelete) && <th></th>}
+            </tr>
+            </thead>
+            <tbody>
+            {currentItems.map(item => (
+                <tr key={item[idField]}>
+                    {columns.map(col => <td key={col.key}>{getDisplayValue(item, col) || '—'}</td>)}
+                    {(onEdit || onDelete) && (
+                        <td>
+                            {onEdit && <Button size="sm" variant="warning" onClick={() => onEdit(item)} className="me-1">✏️</Button>}
+                            {onDelete && <Button size="sm" variant="danger" onClick={() => onDelete(item[idField])}>🗑️</Button>}
+                        </td>
+                    )}
+                </tr>
+            ))}
+            {currentItems.length === 0 && (
+                <tr><td colSpan={columns.length + (onEdit || onDelete ? 1 : 0)} className="text-center">Нет данных</td></tr>
+            )}
+            </tbody>
+        </Table>
+    );
+
     return (
         <>
             <div className="d-flex flex-wrap align-items-end gap-3 mb-3">
@@ -299,62 +353,17 @@ export const DataTable = ({
                 )}
             </div>
 
-            <Table striped bordered hover responsive>
-                <thead>
-                <tr>
-                    {shouldEnableDnd ? (
-                        <DndContext
-                            sensors={sensors}
-                            collisionDetection={closestCenter}
-                            onDragEnd={handleDragEnd}
-                        >
-                            <SortableContext
-                                items={columnKeys}
-                                strategy={horizontalListSortingStrategy}
-                            >
-                                {columns.map(col => (
-                                    <SortableTh
-                                        key={col.key}
-                                        id={col.key}
-                                        onClick={(e) => handleSort(col.key, e)}
-                                        style={{ cursor: isEditing ? 'default' : 'pointer' }}
-                                    >
-                                        {renderHeader(col)}
-                                    </SortableTh>
-                                ))}
-                            </SortableContext>
-                        </DndContext>
-                    ) : (
-                        columns.map(col => (
-                            <th
-                                key={col.key}
-                                onClick={(e) => handleSort(col.key, e)}
-                                style={{ cursor: isEditing ? 'default' : 'pointer' }}
-                            >
-                                {renderHeader(col)}
-                            </th>
-                        ))
-                    )}
-                    {(onEdit || onDelete) && <th></th>}
-                </tr>
-                </thead>
-                <tbody>
-                {currentItems.map(item => (
-                    <tr key={item[idField]}>
-                        {columns.map(col => <td key={col.key}>{getDisplayValue(item, col) || '—'}</td>)}
-                        {(onEdit || onDelete) && (
-                            <td>
-                                {onEdit && <Button size="sm" variant="warning" onClick={() => onEdit(item)} className="me-1">✏️</Button>}
-                                {onDelete && <Button size="sm" variant="danger" onClick={() => onDelete(item[idField])}>🗑️</Button>}
-                            </td>
-                        )}
-                    </tr>
-                ))}
-                {currentItems.length === 0 && (
-                    <tr><td colSpan={columns.length + (onEdit || onDelete ? 1 : 0)} className="text-center">Нет данных</td></tr>
-                )}
-                </tbody>
-            </Table>
+            {shouldEnableDnd ? (
+                <DndContext
+                    sensors={sensors}
+                    collisionDetection={closestCenter}
+                    onDragEnd={handleDragEnd}
+                >
+                    {tableContent}
+                </DndContext>
+            ) : (
+                tableContent
+            )}
 
             {sortedData.length > 0 && (
                 <div className="pagination-wrapper">
