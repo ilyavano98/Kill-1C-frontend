@@ -11,30 +11,39 @@ export const DEFAULT_CONFIG = {
         tables: {
             appointments: {
                 visibleColumns: ['dateTime', 'clientId', 'carId', 'serviceId', 'employeeId', 'status', 'washBayId', 'price'],
+                columnAliases: {},
             },
             carWashes: {
                 visibleColumns: ['name', 'address', 'isActive'],
+                columnAliases: {},
             },
             clients: {
                 visibleColumns: ['name', 'phone', 'email', 'preferences'],
+                columnAliases: {},
             },
             dashBoard: {
                 visibleColumns: [],
+                columnAliases: {},
             },
             employees: {
                 visibleColumns: ['name', 'phone', 'role'],
+                columnAliases: {},
             },
             loadDashboard: {
                 visibleColumns: [],
+                columnAliases: {},
             },
             services: {
                 visibleColumns: ['name', 'type', 'price'],
+                columnAliases: {},
             },
             shifts: {
                 visibleColumns: ['employee', 'start', 'end', 'carsCount'],
+                columnAliases: {},
             },
             washBays: {
                 visibleColumns: ['name', 'carWashId', 'isActive'],
+                columnAliases: {},
             },
         },
         labels: {
@@ -64,13 +73,27 @@ function computeDelta(oldFull, newFull) {
     return delta;
 }
 
+function mergeDeep(target, source) {
+    const result = { ...target };
+    for (const key in source) {
+        if (source[key] && typeof source[key] === 'object' && !Array.isArray(source[key])) {
+            result[key] = mergeDeep(target[key] || {}, source[key]);
+        } else {
+            result[key] = source[key];
+        }
+    }
+    return result;
+}
+
 // --- Асинхронные загрузки конфигов и сохранения ---
 export const loadConfig = createAsyncThunk(
     'config/load',
     async (_, { rejectWithValue }) => {
         try {
             const response = await api.get('/user/config');
-            return response.data || DEFAULT_CONFIG;
+            const data = response.data || {};
+            // Глубокое слияние дефолта с данными от бэка, чтобы гарантировать наличие всех полей
+            return mergeDeep(DEFAULT_CONFIG, data);
         } catch (err) {
             if (err.response?.status === 404) {
                 return DEFAULT_CONFIG;
@@ -101,9 +124,9 @@ export const saveConfigs = createAsyncThunk(
 const configSlice = createSlice({
     name: 'config',
     initialState: {
-        config: DEFAULT_CONFIG,          // опубликованная
-        draftConfig: DEFAULT_CONFIG,     // редактируемая копия
-        isEditing: false,                // режим редактирования включён?
+        config: DEFAULT_CONFIG,
+        draftConfig: DEFAULT_CONFIG,
+        isEditing: false,
         loading: 'idle',
         error: null,
     },
@@ -111,12 +134,12 @@ const configSlice = createSlice({
         // Войти в режим редактирования: копируем config в draft
         startEditing(state) {
             state.isEditing = true;
-            state.draftConfig = JSON.parse(JSON.stringify(state.config)); // глубокое копирование
+            state.draftConfig = JSON.parse(JSON.stringify(state.config));
         },
         // в configSlice.js
         cancelEditing(state) {
             state.isEditing = false;
-            state.draftConfig = JSON.parse(JSON.stringify(state.config)); // глубокая копия
+            state.draftConfig = JSON.parse(JSON.stringify(state.config));
             state.error = null;
         },
         // Обновить черновик (любое поле)
@@ -170,19 +193,6 @@ const configSlice = createSlice({
             });
     },
 });
-
-// Утилита глубокого слияния
-function mergeDeep(target, source) {
-    const result = { ...target };
-    for (const key in source) {
-        if (source[key] && typeof source[key] === 'object' && !Array.isArray(source[key])) {
-            result[key] = mergeDeep(target[key] || {}, source[key]);
-        } else {
-            result[key] = source[key];
-        }
-    }
-    return result;
-}
 
 export const { startEditing, cancelEditing, updateDraft, resetToDefault, localSave } = configSlice.actions;
 export default configSlice.reducer;

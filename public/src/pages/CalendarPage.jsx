@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Container, Button, Spinner, Modal, ListGroup } from 'react-bootstrap';
+import { Container, Button, Spinner, Modal } from 'react-bootstrap';
 import {
     getAppointments,
     getClients,
@@ -27,14 +27,7 @@ import {
 } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 
-// ----- Вспомогательные функции для работы с датами и календарём -----
-
-/**
- * Возвращает количество дней в месяце.
- * @param {number} year - Год.
- * @param {number} month - Месяц (0-11).
- * @returns {number} Количество дней в месяце.
- */
+// ---- Утилиты для дат ----
 const getDaysInMonth = (year, month) => new Date(year, month + 1, 0).getDate();
 
 /**
@@ -75,7 +68,7 @@ const getDateKey = (dateStr) => {
 // Названия дней недели с понедельника по воскресенье
 const weekDays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
-// ----- Компонент перетаскиваемой записи (используется внутри ячеек календаря) -----
+// ---- Компоненты перетаскивания ----
 const DraggableAppointment = ({ id, children, disabled }) => {
     // Хук useDraggable из dnd-kit позволяет сделать элемент перетаскиваемым.
     // id — уникальный идентификатор (строка), disabled — отключает перетаскивание (на мобилках).
@@ -89,7 +82,7 @@ const DraggableAppointment = ({ id, children, disabled }) => {
     const style = {
         transform: CSS.Transform.toString(transform),
         transition: isDragging ? 'none' : 'transform 0.2s ease',
-        opacity: isDragging ? 0 : 1,   // полностью скрываем оригинал, пока он перетаскивается (вместо него показывается DragOverlay)
+        opacity: isDragging ? 0 : 1,
         cursor: disabled ? 'default' : 'grab',
         touchAction: 'none',
     };
@@ -101,140 +94,32 @@ const DraggableAppointment = ({ id, children, disabled }) => {
     );
 };
 
-// ----- Компонент ячейки дня (принимает записи) -----
+//Компонент ячейки дня (принимает записи)
 const DroppableDay = ({ id, children }) => {
     // useDroppable — позволяет элементу принимать перетаскиваемые объекты.
     // isOver — сигнализирует, что над ячейкой находится перетаскиваемый объект.
     const { setNodeRef, isOver } = useDroppable({ id: id.toString() });
-
     return (
         <div
             ref={setNodeRef}
             className={`calendar-cell ${isOver ? 'drop-over' : ''}`}
-            style={{ position: 'relative', overflow: 'visible' }} // overflow: visible — чтобы перетаскиваемые элементы не обрезались
+            style={{ position: 'relative', overflow: 'visible' }}
         >
             {children}
         </div>
     );
 };
 
-// ----- Главный компонент страницы календаря -----
-const CalendarPage = () => {
-    // ----- Состояния данных -----
-    const [appointments, setAppointments] = useState([]); // все записи (Appointments)
-    const [clients, setClients] = useState([]);          // клиенты для отображения имён
-    const [services, setServices] = useState([]);        // услуги для отображения
-    const [cars, setCars] = useState([]);                // автомобили
-    const [employees, setEmployees] = useState([]);      // сотрудники
-    const [bays, setBays] = useState([]);                // моечные места
-
-    const [loading, setLoading] = useState(true);        // флаг загрузки
-    const [currentDate, setCurrentDate] = useState(new Date()); // текущий отображаемый месяц/год
-
-    // ----- Состояния модального окна редактирования/создания записи -----
-    const [showModal, setShowModal] = useState(false);
-    const [editing, setEditing] = useState(null);        // редактируемая запись (null — создание)
-    const [form, setForm] = useState({
-        dateTime: '',
-        clientId: '',
-        carId: '',
-        serviceId: '',
-        employeeId: '',
-        status: 'pending',
-        price: '',
-        comment: '',
-        washBayId: '',
-    });
-
-    const { addNotification } = useNotification();       // хук для всплывающих уведомлений
-    const isMobile = useMediaQuery('(max-width: 768px)'); // определение мобильного устройства
-
-    // ----- Состояния для модалки выбора свободного слота (при конфликте перетаскивания) -----
-    const [showSlotPicker, setShowSlotPicker] = useState(false);
-    const [slotPickerData, setSlotPickerData] = useState({
-        targetDateKey: '',
-        freeSlots: [],
-        appointmentId: null,
-    });
-
-    // Состояние для DragOverlay (показывает копию перетаскиваемой записи поверх всего)
-    const [activeId, setActiveId] = useState(null);
-
-    // ----- Демо-данные о занятых слотах (позже заменим на реальный API) -----
-    const [busySlots, setBusySlots] = useState({});
-
-    // Генерация случайных занятых слотов на несколько дней для демонстрации
-    useEffect(() => {
-        const today = new Date();
-        const year = today.getFullYear();
-        const month = today.getMonth();
-        const day = today.getDate();
-
-        const generateBusy = () => {
-            const busy = {};
-            for (let d = -2; d <= 5; d++) {
-                const date = new Date(year, month, day + d);
-                const key = getDateKey(date.toISOString());
-                const count = Math.floor(Math.random() * 3) + 1;
-                const slots = [];
-                for (let i = 0; i < count; i++) {
-                    const hour = 9 + Math.floor(Math.random() * 10);
-                    const minute = Math.random() > 0.5 ? '00' : '30';
-                    slots.push(`${String(hour).padStart(2, '0')}:${minute}`);
-                }
-                busy[key] = slots;
-            }
-            setBusySlots(busy);
-        };
-        generateBusy();
-    }, []);
-
-    // ----- Функция получения занятых слотов для дня (исключая текущую запись) -----
-    const getOccupiedSlotsForDay = (dateKey, excludeId = null) => {
-        const occupied = [];
-        appointments.forEach(app => {
-            if (excludeId && app.id === excludeId) return;
-            const appDateKey = getDateKey(app.dateTime);
-            if (appDateKey === dateKey) {
-                const date = getDateObject(app.dateTime);
-                if (date) {
-                    const hours = String(date.getHours()).padStart(2, '0');
-                    const minutes = String(date.getMinutes()).padStart(2, '0');
-                    occupied.push(`${hours}:${minutes}`);
-                }
-            }
-        });
-        return occupied;
-    };
-
-    /**
-     * Возвращает список свободных слотов для указанного дня.
-     * @param {string} dateKey - Ключ дня в формате YYYY-MM-DD.
-     * @param {number|null} excludeId - ID записи, которую нужно исключить из занятых (для перемещения).
-     * @returns {string[]} Массив строк времени (например, ["08:00", "08:30", ...]).
-     */
-    const getFreeSlots = (dateKey, excludeId = null) => {
-        const occupied = getOccupiedSlotsForDay(dateKey, excludeId);
-        const allSlots = [];
-        for (let hour = 0; hour <= 23; hour++) {
-            for (let minute of ['00', '30']) {
-                const timeStr = `${String(hour).padStart(2, '0')}:${minute}`;
-                allSlots.push(timeStr);
-            }
-        }
-        return allSlots.filter(slot => !occupied.includes(slot));
-    };
-
-    // Настройка сенсоров для DnD (PointerSensor и KeyboardSensor)
-    const sensors = useSensors(
-        useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), // активация после смещения 5px
-        useSensor(KeyboardSensor)
-    );
-
-    // ----- Загрузка данных с сервера -----
-    useEffect(() => {
-        loadData();
-    }, []);
+//Хук для работы с данными календаря
+const useCalendarAppointments = (addNotification) => {
+    const [appointments, setAppointments] = useState([]);
+    const [clients, setClients] = useState([]);
+    const [services, setServices] = useState([]);
+    const [cars, setCars] = useState([]);
+    const [employees, setEmployees] = useState([]);
+    const [bays, setBays] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [currentDate, setCurrentDate] = useState(new Date());
 
     const loadData = async () => {
         setLoading(true);
@@ -262,7 +147,10 @@ const CalendarPage = () => {
         }
     };
 
-    // ----- Переключение месяца -----
+    useEffect(() => {
+        loadData();
+    }, []);
+
     const prevMonth = () => setCurrentDate(prev => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
     const nextMonth = () => setCurrentDate(prev => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
     const goToday = () => setCurrentDate(new Date());
@@ -288,7 +176,7 @@ const CalendarPage = () => {
         return groups;
     }, [appointments]);
 
-    // ----- Вспомогательные функции для отображения имён по ID -----
+    // Функции для получения имён
     const getClientName = (id) => clients.find(c => c.id === id)?.name || id || '—';
     const getClientPhone = (id) => clients.find(c => c.id === id)?.phone || '—';
     const getServiceName = (id) => services.find(s => s.id === id)?.name || id || '—';
@@ -296,7 +184,266 @@ const CalendarPage = () => {
     const getEmployeeName = (id) => employees.find(e => e.id === id)?.name || id || '—';
     const getBayName = (id) => bays.find(b => b.id === id)?.name || id || '—';
 
-    // ----- Обработчики открытия/закрытия модалки редактирования -----
+    return {
+        appointments,
+        clients,
+        services,
+        cars,
+        employees,
+        bays,
+        loading,
+        currentDate,
+        groupedAppointments,
+        getClientName,
+        getClientPhone,
+        getServiceName,
+        getCarPlate,
+        getEmployeeName,
+        getBayName,
+        loadData,
+        prevMonth,
+        nextMonth,
+        goToday,
+        setCurrentDate,
+    };
+};
+
+// ---- Хук для модалки выбора слота ----
+const useSlotPicker = () => {
+    const [showSlotPicker, setShowSlotPicker] = useState(false);
+    const [slotPickerData, setSlotPickerData] = useState({
+        targetDateKey: '',
+        freeSlots: [],
+        appointmentId: null,
+    });
+
+    return { showSlotPicker, setShowSlotPicker, slotPickerData, setSlotPickerData };
+};
+
+// ---- Хук для перетаскивания (DnD) ----
+const useDragAndDrop = (
+    appointments,
+    loadData,
+    addNotification,
+    getFreeSlots,
+    updateAppointment
+) => {
+    const [activeId, setActiveId] = useState(null);
+    const [slotPickerData, setSlotPickerData] = useState({
+        targetDateKey: '',
+        freeSlots: [],
+        appointmentId: null,
+    });
+    const [showSlotPicker, setShowSlotPicker] = useState(false);
+
+    const sensors = useSensors(
+        useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+        useSensor(KeyboardSensor)
+    );
+
+    const handleDragStart = (event) => {
+        setActiveId(event.active.id);
+    };
+
+    const handleDragEnd = useCallback(
+        async (event) => {
+            const { active, over } = event;
+            setActiveId(null);
+            if (!over) return;
+
+            const appointmentId = active.id;
+            const targetDateKey = over.id;
+
+            const appointment = appointments.find((a) => a.id.toString() === appointmentId);
+            if (!appointment) return;
+
+            const originalDateKey = getDateKey(appointment.dateTime);
+            if (originalDateKey === targetDateKey) return;
+
+            const oldDate = getDateObject(appointment.dateTime);
+            if (!oldDate) return;
+
+            const hours = String(oldDate.getHours()).padStart(2, '0');
+            const minutes = String(oldDate.getMinutes()).padStart(2, '0');
+            const timeStr = `${hours}:${minutes}`;
+
+            const freeSlots = getFreeSlots(targetDateKey, appointment.id);
+            const isSlotFree = freeSlots.includes(timeStr);
+
+            if (isSlotFree) {
+                const targetDateParts = targetDateKey.split('-').map(Number);
+                const newDate = new Date(targetDateParts[0], targetDateParts[1] - 1, targetDateParts[2]);
+                newDate.setHours(oldDate.getHours(), oldDate.getMinutes(), 0, 0);
+
+                const year = newDate.getFullYear();
+                const month = String(newDate.getMonth() + 1).padStart(2, '0');
+                const day = String(newDate.getDate()).padStart(2, '0');
+                const hoursStr = String(newDate.getHours()).padStart(2, '0');
+                const minutesStr = String(newDate.getMinutes()).padStart(2, '0');
+                const newDateTime = `${year}-${month}-${day}T${hoursStr}:${minutesStr}:00`;
+
+                try {
+                    await updateAppointment(appointment.id, { ...appointment, dateTime: newDateTime });
+                    addNotification('Запись перемещена', 'success');
+                    await loadData();
+                } catch (err) {
+                    console.error('DRAG UPDATE ERROR:', err);
+                    addNotification('Ошибка перемещения записи', 'danger');
+                }
+            } else {
+                setSlotPickerData({
+                    targetDateKey,
+                    freeSlots,
+                    appointmentId: appointment.id.toString(),
+                });
+                setShowSlotPicker(true);
+            }
+        },
+        [appointments, loadData, addNotification, updateAppointment, getFreeSlots]
+    );
+
+    const handleSlotSelect = async (selectedTime) => {
+        const { targetDateKey, appointmentId } = slotPickerData;
+        if (!targetDateKey || !appointmentId) {
+            addNotification('Ошибка: не удалось определить день или запись', 'danger');
+            return;
+        }
+
+        const appointment = appointments.find((a) => a.id.toString() === appointmentId);
+        if (!appointment) {
+            addNotification('Запись не найдена', 'danger');
+            return;
+        }
+
+        const oldDate = getDateObject(appointment.dateTime);
+        if (!oldDate) return;
+
+        const [hours, minutes] = selectedTime.split(':').map(Number);
+        const targetDateParts = targetDateKey.split('-').map(Number);
+        const newDate = new Date(targetDateParts[0], targetDateParts[1] - 1, targetDateParts[2]);
+        newDate.setHours(hours, minutes, 0, 0);
+
+        const year = newDate.getFullYear();
+        const month = String(newDate.getMonth() + 1).padStart(2, '0');
+        const day = String(newDate.getDate()).padStart(2, '0');
+        const hoursStr = String(newDate.getHours()).padStart(2, '0');
+        const minutesStr = String(newDate.getMinutes()).padStart(2, '0');
+        const newDateTime = `${year}-${month}-${day}T${hoursStr}:${minutesStr}:00`;
+
+        try {
+            await updateAppointment(appointment.id, { ...appointment, dateTime: newDateTime });
+            addNotification('Запись перемещена на выбранное время', 'success');
+            await loadData();
+        } catch (err) {
+            console.error('SLOT UPDATE ERROR:', err);
+            addNotification('Ошибка обновления записи', 'danger');
+        } finally {
+            setShowSlotPicker(false);
+            setSlotPickerData({ targetDateKey: '', freeSlots: [], appointmentId: null });
+        }
+    };
+
+    return {
+        sensors,
+        activeId,
+        handleDragStart,
+        handleDragEnd,
+        showSlotPicker,
+        setShowSlotPicker,
+        slotPickerData,
+        handleSlotSelect,
+    };
+};
+
+// ---- Функции для работы со слотами (зависят от appointments) ----
+const useSlots = (appointments) => {
+    const getOccupiedSlotsForDay = (dateKey, excludeId = null) => {
+        const occupied = [];
+        appointments.forEach(app => {
+            if (excludeId && app.id === excludeId) return;
+            const appDateKey = getDateKey(app.dateTime);
+            if (appDateKey === dateKey) {
+                const date = getDateObject(app.dateTime);
+                if (date) {
+                    const hours = String(date.getHours()).padStart(2, '0');
+                    const minutes = String(date.getMinutes()).padStart(2, '0');
+                    occupied.push(`${hours}:${minutes}`);
+                }
+            }
+        });
+        return occupied;
+    };
+
+    const getFreeSlots = (dateKey, excludeId = null) => {
+        const occupied = getOccupiedSlotsForDay(dateKey, excludeId);
+        const allSlots = [];
+        for (let hour = 0; hour <= 23; hour++) {
+            for (let minute of ['00', '30']) {
+                const timeStr = `${String(hour).padStart(2, '0')}:${minute}`;
+                allSlots.push(timeStr);
+            }
+        }
+        return allSlots.filter(slot => !occupied.includes(slot));
+    };
+
+    return { getFreeSlots };
+};
+
+// ---- Основной компонент ----
+const CalendarPage = () => {
+    const { addNotification } = useNotification();
+    const isMobile = useMediaQuery('(max-width: 768px)');
+
+    const {
+        appointments,
+        clients,
+        services,
+        cars,
+        employees,
+        bays,
+        loading,
+        currentDate,
+        groupedAppointments,
+        getClientName,
+        getClientPhone,
+        getServiceName,
+        getCarPlate,
+        getEmployeeName,
+        getBayName,
+        loadData,
+        prevMonth,
+        nextMonth,
+        goToday,
+    } = useCalendarAppointments(addNotification);
+
+    const { getFreeSlots } = useSlots(appointments);
+
+    const {
+        sensors,
+        activeId,
+        handleDragStart,
+        handleDragEnd,
+        showSlotPicker,
+        setShowSlotPicker,
+        slotPickerData,
+        handleSlotSelect,
+    } = useDragAndDrop(appointments, loadData, addNotification, getFreeSlots, updateAppointment);
+
+    // Модалка редактирования
+    const [showModal, setShowModal] = useState(false);
+    const [editing, setEditing] = useState(null);
+    const [form, setForm] = useState({
+        dateTime: '',
+        clientId: '',
+        carId: '',
+        serviceId: '',
+        employeeId: '',
+        status: 'pending',
+        price: '',
+        comment: '',
+        washBayId: '',
+    });
+
     const handleAppointmentClick = (app) => {
         // При клике на запись открываем модалку с предзаполненными данными
         setEditing(app);
@@ -319,7 +466,7 @@ const CalendarPage = () => {
         const dateObj = new Date(year, month, day);
         const now = new Date();
         dateObj.setHours(now.getHours(), now.getMinutes(), 0, 0);
-        const formattedDate = dateObj.toISOString().slice(0, 16); // формат для input datetime-local
+        const formattedDate = dateObj.toISOString().slice(0, 16);
         setEditing(null);
         setForm({
             dateTime: formattedDate,
@@ -362,7 +509,7 @@ const CalendarPage = () => {
         const conflicting = appointments.filter(app =>
             app.id !== editing?.id &&
             getDateKey(app.dateTime) === targetDateKey &&
-            Math.abs(new Date(app.dateTime) - newDateTime) < 30 * 60 * 1000 // 30 минут
+            Math.abs(new Date(app.dateTime) - newDateTime) < 30 * 60 * 1000
         );
 
         if (conflicting.length > 0) {
@@ -394,127 +541,13 @@ const CalendarPage = () => {
                 comment: '',
                 washBayId: '',
             });
-            await loadData(); // обновляем данные после сохранения
+            await loadData();
         } catch (e) {
             console.error('SAVE ERROR:', e);
             addNotification('Ошибка сохранения', 'danger');
         }
     };
 
-    // ----- Обработчики перетаскивания (DnD) -----
-    const handleDragStart = (event) => {
-        setActiveId(event.active.id); // запоминаем ID перетаскиваемого элемента для DragOverlay
-    };
-
-    // ----- Обработчики перетаскивания (DnD) -----
-    const handleDragEnd = useCallback(
-        async (event) => {
-            const { active, over } = event;
-            setActiveId(null);
-            if (!over) return;
-
-            const appointmentId = active.id;
-            const targetDateKey = over.id;
-
-            const appointment = appointments.find((a) => a.id.toString() === appointmentId);
-            if (!appointment) return;
-
-            // Проверяем, что день изменился
-            const originalDateKey = getDateKey(appointment.dateTime);
-            if (originalDateKey === targetDateKey) return;
-
-            const oldDate = getDateObject(appointment.dateTime);
-            if (!oldDate) return;
-
-            const hours = String(oldDate.getHours()).padStart(2, '0');
-            const minutes = String(oldDate.getMinutes()).padStart(2, '0');
-            const timeStr = `${hours}:${minutes}`;
-
-            // Исключаем текущую запись из занятых слотов
-            const freeSlots = getFreeSlots(targetDateKey, appointment.id);
-            const isSlotFree = freeSlots.includes(timeStr);
-
-            if (isSlotFree) {
-                const targetDateParts = targetDateKey.split('-').map(Number);
-                const newDate = new Date(targetDateParts[0], targetDateParts[1] - 1, targetDateParts[2]);
-                newDate.setHours(oldDate.getHours(), oldDate.getMinutes(), 0, 0);
-
-                // Формируем строку без временной зоны (локальное время)
-                const year = newDate.getFullYear();
-                const month = String(newDate.getMonth() + 1).padStart(2, '0');
-                const day = String(newDate.getDate()).padStart(2, '0');
-                const hoursStr = String(newDate.getHours()).padStart(2, '0');
-                const minutesStr = String(newDate.getMinutes()).padStart(2, '0');
-                const newDateTime = `${year}-${month}-${day}T${hoursStr}:${minutesStr}:00`;
-
-                try {
-                    await updateAppointment(appointment.id, { ...appointment, dateTime: newDateTime });
-                    addNotification('Запись перемещена', 'success');
-                    await loadData();
-                } catch (err) {
-                    console.error('DRAG UPDATE ERROR:', err);
-                    addNotification('Ошибка перемещения записи', 'danger');
-                }
-            } else {
-                // Слот занят – открываем модалку выбора свободного слота
-                setSlotPickerData({
-                    targetDateKey,           // теперь имя совпадает с тем, что используется в handleSlotSelect
-                    freeSlots: freeSlots,
-                    appointmentId: appointment.id.toString(),
-                });
-                setShowSlotPicker(true);
-            }
-        },
-        [appointments, addNotification, loadData, updateAppointment, busySlots]
-    );
-
-// Обработчик выбора слота в модалке
-    const handleSlotSelect = async (selectedTime) => {
-        const { targetDateKey, appointmentId } = slotPickerData;
-        if (!targetDateKey || !appointmentId) {
-            addNotification('Ошибка: не удалось определить день или запись', 'danger');
-            return;
-        }
-
-        const appointment = appointments.find((a) => a.id.toString() === appointmentId);
-        if (!appointment) {
-            addNotification('Запись не найдена', 'danger');
-            return;
-        }
-
-        const oldDate = getDateObject(appointment.dateTime);
-        if (!oldDate) return;
-
-        const [hours, minutes] = selectedTime.split(':').map(Number);
-        const targetDateParts = targetDateKey.split('-').map(Number);
-        const newDate = new Date(targetDateParts[0], targetDateParts[1] - 1, targetDateParts[2]);
-        newDate.setHours(hours, minutes, 0, 0);
-
-        // Формируем строку без временной зоны (локальное время)
-        const year = newDate.getFullYear();
-        const month = String(newDate.getMonth() + 1).padStart(2, '0');
-        const day = String(newDate.getDate()).padStart(2, '0');
-        const hoursStr = String(newDate.getHours()).padStart(2, '0');
-        const minutesStr = String(newDate.getMinutes()).padStart(2, '0');
-        const newDateTime = `${year}-${month}-${day}T${hoursStr}:${minutesStr}:00`;
-
-        try {
-            await updateAppointment(appointment.id, { ...appointment, dateTime: newDateTime });
-            addNotification('Запись перемещена на выбранное время', 'success');
-            await loadData();
-        } catch (err) {
-            console.error('SLOT UPDATE ERROR:', err);
-            addNotification('Ошибка обновления записи', 'danger');
-        } finally {
-            setShowSlotPicker(false);
-            setSlotPickerData({ targetDateKey: '', freeSlots: [], appointmentId: null });
-        }
-    };
-
-    // Получаем перетаскиваемую запись для DragOverlay (отображается поверх календаря во время перетаскивания)
-    const activeAppointment = activeId ? appointments.find(a => a.id.toString() === activeId) : null;
-
-    // ----- Рендер календаря -----
     const renderCalendar = () => {
         const year = currentDate.getFullYear();
         const month = currentDate.getMonth();
@@ -527,7 +560,7 @@ const CalendarPage = () => {
         const cells = [];
         // Пустые ячейки до начала месяца
         for (let i = 0; i < startOffset; i++) {
-            cells.push(<div key={`empty-${i}`} className="calendar-cell empty"></div>);
+            cells.push(<div key={`empty-${i}`} className="calendar-cell empty" />);
         }
 
         // Ячейки для каждого дня месяца
@@ -541,11 +574,11 @@ const CalendarPage = () => {
                 <DroppableDay key={day} id={key}>
                     <div className="day-number">{day}</div>
                     <div className="day-appointments">
-                        {dayAppointments.map((app) => (
+                        {dayAppointments.map(app => (
                             <DraggableAppointment
                                 key={app.id}
                                 id={app.id.toString()}
-                                disabled={isMobile} // на мобилках перетаскивание отключено
+                                disabled={isMobile}
                             >
                                 <div
                                     className="appointment-item"
@@ -584,6 +617,8 @@ const CalendarPage = () => {
         );
     }
 
+    const activeAppointment = activeId ? appointments.find(a => a.id.toString() === activeId) : null;
+
     return (
         <>
             <Container fluid className="py-4">
@@ -615,7 +650,7 @@ const CalendarPage = () => {
                 {/* Сетка календаря */}
                 <div className="calendar-grid">
                     {/* Заголовки дней недели */}
-                    {weekDays.map((day) => (
+                    {weekDays.map(day => (
                         <div key={day} className="calendar-header">{day}</div>
                     ))}
                     {/* DndContext — корневой контекст для перетаскивания */}
@@ -654,7 +689,7 @@ const CalendarPage = () => {
                 </div>
             </Container>
 
-            {/* Модалка выбора свободного слота при конфликте */}
+            {/* Модалка выбора слота */}
             <Modal show={showSlotPicker} onHide={() => setShowSlotPicker(false)}>
                 <Modal.Header closeButton>
                     <Modal.Title>Выберите свободное время</Modal.Title>
@@ -664,7 +699,7 @@ const CalendarPage = () => {
                         Для <strong>{slotPickerData.targetDateKey}</strong> выберите свободный слот:
                     </p>
                     <div className="d-flex flex-wrap gap-2">
-                        {slotPickerData.freeSlots.map((time) => (
+                        {slotPickerData.freeSlots.map(time => (
                             <button
                                 key={time}
                                 className="btn btn-outline-primary btn-sm slot-chip"
@@ -685,7 +720,7 @@ const CalendarPage = () => {
                 </Modal.Footer>
             </Modal>
 
-            {/* Модалка редактирования/создания записи */}
+            {/* Модалка редактирования */}
             <AppointmentModal
                 show={showModal}
                 onHide={() => setShowModal(false)}
