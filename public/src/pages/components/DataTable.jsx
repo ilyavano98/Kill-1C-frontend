@@ -1,47 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Table, Button, Form } from 'react-bootstrap';
-import {
-    DndContext,
-    closestCenter,
-    KeyboardSensor,
-    PointerSensor,
-    useSensor,
-    useSensors,
-} from '@dnd-kit/core';
-import {
-    arrayMove,
-    SortableContext,
-    sortableKeyboardCoordinates,
-    useSortable,
-    horizontalListSortingStrategy,
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
-
-// Компонент перетаскиваемого заголовка (для ПК)
-const SortableTh = ({ id, children, ...props }) => {
-    const {
-        attributes,
-        listeners,
-        setNodeRef,
-        transform,
-        transition,
-        isDragging,
-    } = useSortable({ id });
-
-    const style = {
-        transform: CSS.Transform.toString(transform),
-        transition,
-        opacity: isDragging ? 0.5 : 1,
-        cursor: 'grab',
-    };
-
-    return (
-        <th ref={setNodeRef} style={style} {...attributes} {...listeners} {...props}>
-            {children}
-        </th>
-    );
-};
 
 export const DataTable = ({
                               data = [],
@@ -52,9 +11,8 @@ export const DataTable = ({
                               onEdit = null,
                               onDelete = null,
                               customFilters = {},
-                              onReorder = null,
                               isMobile = false,
-                              isEditing = false, // <-- добавлен проп
+                              isEditing = false,
                           }) => {
     const [filterColumn, setFilterColumn] = useState('');
     const [filterValues, setFilterValues] = useState({});
@@ -64,13 +22,6 @@ export const DataTable = ({
     const isMobileDevice = useMediaQuery('(max-width: 768px)');
     const effectiveIsMobile = isMobile !== undefined ? isMobile : isMobileDevice;
     const effectiveItemsPerPage = effectiveIsMobile ? 6 : itemsPerPage;
-
-    const sensors = useSensors(
-        useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-        useSensor(KeyboardSensor, {
-            coordinateGetter: sortableKeyboardCoordinates,
-        })
-    );
 
     const getDisplayValue = (item, col) => {
         if (col.getDisplayValue) return col.getDisplayValue(item);
@@ -212,7 +163,7 @@ export const DataTable = ({
 
     // Обработчик сортировки – отключается в режиме редактирования
     const handleSort = (key, e) => {
-        if (isEditing) return; // сортировка отключена
+        if (isEditing) return;
 
         const ctrlPressed = e.ctrlKey || e.metaKey;
 
@@ -246,69 +197,36 @@ export const DataTable = ({
         return entry.direction === 'asc' ? ' ▲' : ' ▼';
     };
 
-    // Рендер заголовка – используем col.header (если есть) или col.label
+    // Рендер заголовка
     const renderHeader = (col) => {
         if (isEditing) {
-            // В режиме редактирования заголовок уже содержит крестик (передан из TableEditor)
+            // В режиме редактирования заголовок уже содержит крестик и стрелки (переданы из TableEditor)
             return col.header || col.label;
         }
         // Обычный режим – добавляем индикатор сортировки
         const indicator = getSortIndicator(col.key);
         return (
             <span style={{ cursor: 'pointer' }}>
-        {col.label}
+                {col.label}
                 {indicator && <span style={{ fontSize: '0.7rem', marginLeft: '4px' }}>{indicator}</span>}
-      </span>
+            </span>
         );
     };
 
-    const columnKeys = columns.map(col => col.key);
-
-    const handleDragEnd = (event) => {
-        if (!onReorder) return;
-        const { active, over } = event;
-        if (active.id !== over.id) {
-            const oldIndex = columnKeys.indexOf(active.id);
-            const newIndex = columnKeys.indexOf(over.id);
-            const newOrder = arrayMove(columnKeys, oldIndex, newIndex);
-            onReorder(newOrder);
-        }
-    };
-
-    const shouldEnableDnd = onReorder && !effectiveIsMobile;
-
-    // Формируем содержимое таблицы
+    // Таблица
     const tableContent = (
         <Table striped bordered hover responsive>
             <thead>
             <tr>
-                {shouldEnableDnd ? (
-                    <SortableContext
-                        items={columnKeys}
-                        strategy={horizontalListSortingStrategy}
+                {columns.map(col => (
+                    <th
+                        key={col.key}
+                        onClick={(e) => handleSort(col.key, e)}
+                        style={{ cursor: isEditing ? 'default' : 'pointer' }}
                     >
-                        {columns.map(col => (
-                            <SortableTh
-                                key={col.key}
-                                id={col.key}
-                                onClick={(e) => handleSort(col.key, e)}
-                                style={{ cursor: isEditing ? 'default' : 'pointer' }}
-                            >
-                                {renderHeader(col)}
-                            </SortableTh>
-                        ))}
-                    </SortableContext>
-                ) : (
-                    columns.map(col => (
-                        <th
-                            key={col.key}
-                            onClick={(e) => handleSort(col.key, e)}
-                            style={{ cursor: isEditing ? 'default' : 'pointer' }}
-                        >
-                            {renderHeader(col)}
-                        </th>
-                    ))
-                )}
+                        {renderHeader(col)}
+                    </th>
+                ))}
                 {(onEdit || onDelete) && <th></th>}
             </tr>
             </thead>
@@ -353,24 +271,14 @@ export const DataTable = ({
                 )}
             </div>
 
-            {shouldEnableDnd ? (
-                <DndContext
-                    sensors={sensors}
-                    collisionDetection={closestCenter}
-                    onDragEnd={handleDragEnd}
-                >
-                    {tableContent}
-                </DndContext>
-            ) : (
-                tableContent
-            )}
+            {tableContent}
 
             {sortedData.length > 0 && (
                 <div className="pagination-wrapper">
                     <div className="pagination-info">
-            <span className="pagination-range">
-              {startIndex + 1}–{Math.min(startIndex + effectiveItemsPerPage, sortedData.length)} из {sortedData.length}
-            </span>
+                        <span className="pagination-range">
+                            {startIndex + 1}–{Math.min(startIndex + effectiveItemsPerPage, sortedData.length)} из {sortedData.length}
+                        </span>
                     </div>
                     <div className="pagination-controls">
                         <Button
@@ -384,8 +292,8 @@ export const DataTable = ({
                             <span className="d-inline d-sm-none">←</span>
                         </Button>
                         <span className="pagination-page">
-              Страница {currentPage} из {totalPages}
-            </span>
+                            Страница {currentPage} из {totalPages}
+                        </span>
                         <Button
                             variant="outline-secondary"
                             size="sm"

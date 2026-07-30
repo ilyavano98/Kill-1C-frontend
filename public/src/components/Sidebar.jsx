@@ -1,40 +1,27 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { NavLink } from 'react-router-dom';
 import './Sidebar.css';
 
-const Sidebar = ({ isOpen, onClose, navItems, onCreateClick, isMobile }) => {
-    // Для десктопа: состояние наведения (сворачивание/разворачивание)
-    const [isHovered, setIsHovered] = useState(false);
-
-    // Определяем, должен ли сайдбар быть развёрнут:
-    // - на мобилках: по isOpen
-    // - на десктопе: по isHovered (или всегда развёрнут, если isOpen=true, но на десктопе isOpen обычно false)
-    const isExpanded = isMobile ? isOpen : isHovered;
-
+const Sidebar = ({ isOpen, onClose, navItems, onCreateClick }) => {
     return (
         <>
-            {isMobile && isOpen && <div className="sidebar-overlay" onClick={onClose}></div>}
-            <aside
-                className={`sidebar ${isExpanded ? 'expanded' : 'collapsed'} ${isMobile ? 'mobile' : 'desktop'}`}
-                onMouseEnter={() => !isMobile && setIsHovered(true)}
-                onMouseLeave={() => !isMobile && setIsHovered(false)}
-            >
+            {isOpen && <div className="sidebar-overlay" onClick={onClose}></div>}
+            <aside className={`sidebar ${isOpen ? 'open' : ''}`}>
                 <div className="sidebar-header">
                     <div className="logo">🧼</div>
-                    <div className="brand-name">MiniCRM</div>
-                    {isMobile && (
-                        <button className="close-btn" onClick={onClose}>
-                            <span>✕</span>
-                        </button>
-                    )}
+                    <div className="brand-name">Wash CRM</div>
+                    <button className="close-btn" onClick={onClose}>
+                        <i className="bi bi-x-lg"></i>
+                    </button>
                 </div>
                 <nav className="sidebar-nav">
                     {navItems.map((item) => (
                         <NavLink
-                            key={item.path}
+                            key={item.id}
                             to={item.path}
+                            end // точное совпадение пути
                             className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-                            onClick={isMobile ? onClose : undefined}
+                            onClick={onClose}
                         >
                             <i className={`bi ${item.icon}`}></i>
                             <span className="nav-label">{item.label}</span>

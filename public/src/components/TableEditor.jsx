@@ -20,7 +20,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
-// Компонент перетаскиваемого чипа (теперь в виде строки)
+// Компонент перетаскиваемого чипа (только для мобилок)
 const SortableChip = ({ id, label, onRemove }) => {
     const {
         attributes,
@@ -89,12 +89,14 @@ const TableEditor = ({ tableName, allColumns, children, isMobile }) => {
 
     const allColumnKeys = allColumns.map(c => c.key);
 
+    // Сенсоры для чипсов (мобилка)
     const sensors = useSensors(
         useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
         useSensor(TouchSensor, { activationConstraint: { distance: 5 } }),
         useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
     );
 
+    // --- Функции управления колонками ---
     const removeColumn = (key) => {
         const newVisible = visibleColumnKeys.filter(k => k !== key);
         setDraftValue(path, newVisible);
@@ -106,10 +108,21 @@ const TableEditor = ({ tableName, allColumns, children, isMobile }) => {
         }
     };
 
-    const handleReorder = (newOrder) => {
+    // Перемещение колонки влево
+    const moveColumnLeft = (index) => {
+        if (index <= 0) return;
+        const newOrder = arrayMove(visibleColumnKeys, index, index - 1);
         setDraftValue(path, newOrder);
     };
 
+    // Перемещение колонки вправо
+    const moveColumnRight = (index) => {
+        if (index >= visibleColumnKeys.length - 1) return;
+        const newOrder = arrayMove(visibleColumnKeys, index, index + 1);
+        setDraftValue(path, newOrder);
+    };
+
+    // DnD для чипсов (мобилка)
     const handleChipDragEnd = (event) => {
         const { active, over } = event;
         if (active.id !== over.id) {
@@ -120,7 +133,7 @@ const TableEditor = ({ tableName, allColumns, children, isMobile }) => {
         }
     };
 
-    // --- Функции для работы с алиасами ---
+    // --- Функции для алиасов ---
     const handleAliasChange = (key, newAlias) => {
         setDraftValue(aliasesPath, { ...aliases, [key]: newAlias });
     };
@@ -154,16 +167,11 @@ const TableEditor = ({ tableName, allColumns, children, isMobile }) => {
         setEditingAliasKey(null);
     };
 
-    const localSave = () => {
-        localSaveOnly();
-        setIsEditing(false);
-        setEditingAliasKey(null);
-    };
-
+    // --- Формирование колонок с учётом алиасов и стрелок (для ПК) ---
     const processedColumns = visibleColumnKeys
         .map(key => allColumns.find(col => col.key === key))
         .filter(Boolean)
-        .map(col => {
+        .map((col, index) => {
             const alias = aliases[col.key] || '';
             const displayLabel = alias || col.label;
 
@@ -174,49 +182,133 @@ const TableEditor = ({ tableName, allColumns, children, isMobile }) => {
 
             if (isEditing) {
                 const isEditingThis = editingAliasKey === col.key;
-                newCol.header = (
-                    <div className="d-flex align-items-center justify-content-between">
-                        {isEditingThis ? (
-                            <Form.Control
-                                type="text"
-                                size="sm"
-                                defaultValue={alias}
-                                autoFocus
-                                onBlur={(e) => finishEditingAlias(col.key, e.target.value)}
-                                onKeyDown={(e) => {
-                                    e.stopPropagation(); // <-- исправлено: пробел теперь работает
-                                    if (e.key === 'Enter') {
-                                        finishEditingAlias(col.key, e.target.value);
-                                    }
-                                    if (e.key === 'Escape') {
-                                        setEditingAliasKey(null);
-                                    }
+
+                // Режим редактирования: крестик и, если ПК, стрелки
+                let headerContent;
+
+                if (isMobile) {
+                    // Мобильная версия – заголовок с крестиком (как было)
+                    headerContent = (
+                        <div className="d-flex align-items-center justify-content-between">
+                            {isEditingThis ? (
+                                <Form.Control
+                                    type="text"
+                                    size="sm"
+                                    defaultValue={alias}
+                                    autoFocus
+                                    onBlur={(e) => finishEditingAlias(col.key, e.target.value)}
+                                    onKeyDown={(e) => {
+                                        e.stopPropagation();
+                                        if (e.key === 'Enter') {
+                                            finishEditingAlias(col.key, e.target.value);
+                                        }
+                                        if (e.key === 'Escape') {
+                                            setEditingAliasKey(null);
+                                        }
+                                    }}
+                                    onClick={(e) => e.stopPropagation()}
+                                    style={{ width: '100px', display: 'inline-block' }}
+                                />
+                            ) : (
+                                <span
+                                    className="editable-label"
+                                    onClick={() => startEditingAlias(col.key)}
+                                    style={{ cursor: 'pointer', borderBottom: '1px dashed #aaa' }}
+                                    title="Кликните, чтобы изменить название"
+                                >
+                                    {displayLabel}
+                                </span>
+                            )}
+                            <button
+                                className="btn btn-sm btn-outline-danger ms-2"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    removeColumn(col.key);
                                 }}
-                                onClick={(e) => e.stopPropagation()}
-                                style={{ width: '100px', display: 'inline-block' }}
-                            />
-                        ) : (
-                            <span
-                                className="editable-label"
-                                onClick={() => startEditingAlias(col.key)}
-                                style={{ cursor: 'pointer', borderBottom: '1px dashed #aaa' }}
-                                title="Кликните, чтобы изменить название"
+                                style={{ lineHeight: 1, padding: '2px 6px' }}
                             >
-                                {displayLabel}
-                            </span>
-                        )}
-                        <button
-                            className="btn btn-sm btn-outline-danger ms-2"
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                removeColumn(col.key);
-                            }}
-                            style={{ lineHeight: 1, padding: '2px 6px' }}
-                        >
-                            ✕
-                        </button>
-                    </div>
-                );
+                                ✕
+                            </button>
+                        </div>
+                    );
+                } else {
+                    // ПК версия – добавляем стрелки для перемещения
+                    const canMoveLeft = index > 0;
+                    const canMoveRight = index < visibleColumnKeys.length - 1;
+                    headerContent = (
+                        <div className="d-flex align-items-center justify-content-between">
+                            <div className="d-flex align-items-center gap-1">
+                                {canMoveLeft && (
+                                    <button
+                                        className="btn btn-sm btn-outline-secondary"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            moveColumnLeft(index);
+                                        }}
+                                        style={{ padding: '2px 4px' }}
+                                        title="Переместить влево"
+                                    >
+                                        ←
+                                    </button>
+                                )}
+                                {isEditingThis ? (
+                                    <Form.Control
+                                        type="text"
+                                        size="sm"
+                                        defaultValue={alias}
+                                        autoFocus
+                                        onBlur={(e) => finishEditingAlias(col.key, e.target.value)}
+                                        onKeyDown={(e) => {
+                                            e.stopPropagation();
+                                            if (e.key === 'Enter') {
+                                                finishEditingAlias(col.key, e.target.value);
+                                            }
+                                            if (e.key === 'Escape') {
+                                                setEditingAliasKey(null);
+                                            }
+                                        }}
+                                        onClick={(e) => e.stopPropagation()}
+                                        style={{ width: '100px', display: 'inline-block' }}
+                                    />
+                                ) : (
+                                    <span
+                                        className="editable-label"
+                                        onClick={() => startEditingAlias(col.key)}
+                                        style={{ cursor: 'pointer', borderBottom: '1px dashed #aaa' }}
+                                        title="Кликните, чтобы изменить название"
+                                    >
+                                        {displayLabel}
+                                    </span>
+                                )}
+                                {canMoveRight && (
+                                    <button
+                                        className="btn btn-sm btn-outline-secondary"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            moveColumnRight(index);
+                                        }}
+                                        style={{ padding: '2px 4px' }}
+                                        title="Переместить вправо"
+                                    >
+                                        →
+                                    </button>
+                                )}
+                            </div>
+                            <button
+                                className="btn btn-sm btn-outline-danger ms-2"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    removeColumn(col.key);
+                                }}
+                                style={{ lineHeight: 1, padding: '2px 6px' }}
+                            >
+                                ✕
+                            </button>
+                        </div>
+                    );
+                }
+
+                newCol.header = headerContent;
             }
 
             return newCol;
@@ -241,9 +333,6 @@ const TableEditor = ({ tableName, allColumns, children, isMobile }) => {
                         </Button>
                         <Button variant="success" onClick={save} size="sm" className="me-2">
                             Сохранить
-                        </Button>
-                        <Button variant="info" onClick={localSave} size="sm">
-                            Локально
                         </Button>
                     </div>
                 )}
@@ -282,7 +371,7 @@ const TableEditor = ({ tableName, allColumns, children, isMobile }) => {
                         </div>
                     ) : (
                         <div className="mb-2">
-                            <span className="me-2">Перетащите заголовки колонок, чтобы изменить порядок. Кликните на название колонки, чтобы изменить его.</span>
+                            <span className="me-2">Кликните на название колонки, чтобы изменить его. Используйте стрелки ← → для перемещения колонок.</span>
                         </div>
                     )}
 
@@ -310,7 +399,7 @@ const TableEditor = ({ tableName, allColumns, children, isMobile }) => {
                 visibleColumns: processedColumns,
                 isEditing,
                 isMobile,
-                onReorder: isEditing ? handleReorder : null,
+                onReorder: isEditing && isMobile ? handleChipDragEnd : null,
             })}
         </>
     );

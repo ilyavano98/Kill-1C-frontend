@@ -9,6 +9,7 @@ const api = axios.create({
 
 api.interceptors.request.use((config) => {
     const token = localStorage.getItem('token');
+    config.headers['Content-Type'] = 'application/json;charset=UTF-8';
     if (token) {
         config.headers.Authorization = `Bearer ${token}`;
     }

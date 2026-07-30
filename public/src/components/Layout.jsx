@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, {useState, useEffect, useRef, useMemo} from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -17,6 +17,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery';
 import HamburgerIcon from '../components/icons/HamburgerIcon';
 import SearchIcon from '../components/icons/SearchIcon';
 import CloseIcon from '../components/icons/CloseIcon';
+import {useConfig} from "../hooks/useConfig";
 
 const Layout = () => {
   const [query, setQuery] = useState('');
@@ -165,24 +166,56 @@ const Layout = () => {
       '/washbays': 'Моечные места',
       '/load-dashboard': 'Загрузка моек',
     };
-    return map[path] || 'MiniCRM';
+    return map[path] || 'Wash CRM';
   };
 
-  // Пункты меню
-  const navItems = [
-    { path: '/', icon: 'bi-speedometer2', label: 'Дашборд' },
-    { path: '/clients', icon: 'bi-people', label: 'Клиенты' },
-    { path: '/cars', icon: 'bi-car-front', label: 'Автомобили' },
-    { path: '/services', icon: 'bi-tools', label: 'Услуги' },
-    { path: '/employees', icon: 'bi-person-badge', label: 'Сотрудники' },
-    { path: '/appointments', icon: 'bi-calendar-check', label: 'Записи' },
-    { path: '/shifts', icon: 'bi-clock', label: 'Смены' },
-    { path: '/carwashes', icon: 'bi-building', label: 'Мойки' },
-    { path: '/washbays', icon: 'bi-geo-alt', label: 'Моечные места' },
-    { path: '/load-dashboard', icon: 'bi-calendar-week', label: 'Загрузка моек' },
-    { path: '/calendar', icon: 'bi-calendar3', label: 'Календарь' },
-    ...(user?.role === 'ROLE_ADMIN' ? [{ path: '/settings', icon: 'bi-gear', label: 'Настройки' }] : []),
+  // внутри Layout, после получения config из useConfig()
+  const { config } = useConfig();
+
+  const defaultNavItems = [
+    { path: '/', icon: 'bi-speedometer2', label: 'Дашборд', enabled: true },
+    { path: '/clients', icon: 'bi-people', label: 'Клиенты', enabled: true },
+    { path: '/cars', icon: 'bi-car-front', label: 'Автомобили', enabled: true },
+    { path: '/services', icon: 'bi-tools', label: 'Услуги', enabled: true },
+    { path: '/employees', icon: 'bi-person-badge', label: 'Сотрудники', enabled: true },
+    { path: '/appointments', icon: 'bi-calendar-check', label: 'Записи', enabled: true },
+    { path: '/shifts', icon: 'bi-clock', label: 'Смены', enabled: true },
+    { path: '/carwashes', icon: 'bi-building', label: 'Мойки', enabled: true },
+    { path: '/washbays', icon: 'bi-geo-alt', label: 'Моечные места', enabled: true },
+    { path: '/load-dashboard', icon: 'bi-calendar-week', label: 'Загрузка моек', enabled: true },
+    { path: '/calendar', icon: 'bi-calendar3', label: 'Календарь', enabled: true },
+    ...(user?.role === 'ROLE_ADMIN' ? [{ path: '/settings', icon: 'bi-gear', label: 'Настройки', enabled: true }] : []),
   ];
+
+// Приводим конфиг к формату { path, icon, label, enabled }
+  const configNav = config?.preferences?.navigation || [];
+  const navItems = configNav.length > 0
+      ? configNav
+          .filter(item => item.enabled !== false)
+          .map(item => ({
+            path: item.path || item.id, // если есть path — используем его, иначе id (который является путём)
+            icon: item.icon,
+            label: item.label,
+            id: item.id || item.path, // уникальный ключ
+          }))
+      : defaultNavItems.filter(item => item.enabled !== false);
+
+  // Заголовок страницы – читаем из конфига меню
+  const sectionTitle = useMemo(() => {
+    const currentPath = location.pathname;
+    // Ищем точное совпадение в navItems
+    const found = navItems.find(item => item.path === currentPath);
+    if (found) return found.label;
+    // Ищем по префиксу (для вложенных страниц, например /settings/widgets)
+    const foundByPrefix = navItems.find(item => currentPath.startsWith(item.path) && item.path !== '/');
+    if (foundByPrefix) return foundByPrefix.label;
+    // Резервный объект для страниц, которых нет в меню (админские подстраницы)
+    const fallbackMap = {
+      '/settings/widgets': 'Виджеты',
+      '/settings/navigation': 'Редактор меню',
+    };
+    return fallbackMap[currentPath] || 'Wash CRM';
+  }, [location.pathname, navItems]);
 
   // Выход
   const handleLogout = () => {
@@ -247,7 +280,7 @@ const Layout = () => {
                       <HamburgerIcon width={28} height={28} color="currentColor" />
                     </button>
                 )}
-                <div className="section-title">{getSectionTitle()}</div>
+                <div className="section-title">{sectionTitle}</div>
               </div>
 
               {/* Поиск на десктопе — всегда виден */}

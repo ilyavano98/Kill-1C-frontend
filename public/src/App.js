@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useEffect} from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -24,6 +24,8 @@ import Settings from "./pages/Settings";
 import WidgetEditor from "./pages/WidgetEditor";
 import AdminRoute from "./components/AdminRoute";
 import CalendarPage from "./pages/CalendarPage";
+import AppInitializer from "./context/AppInitializer";
+import NavigationEditor from "./components/NavigationEditor";
 
 // Создаём store
 const store = configureStore({
@@ -36,6 +38,7 @@ function App() {
     return (
         <BrowserRouter>
             <Provider store={store}>
+                <AppInitializer />
                 <AuthProvider>
                     <NotificationProvider>
                         <Routes>
@@ -63,6 +66,11 @@ function App() {
                                 <Route path="/settings/widgets" element={
                                     <AdminRoute>
                                         <WidgetEditor />
+                                    </AdminRoute>
+                                } />
+                                <Route path="/settings/navigation" element={
+                                    <AdminRoute>
+                                        <NavigationEditor />
                                     </AdminRoute>
                                 } />
                             </Route>

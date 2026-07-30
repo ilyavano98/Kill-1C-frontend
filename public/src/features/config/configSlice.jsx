@@ -50,6 +50,20 @@ export const DEFAULT_CONFIG = {
             dashboardTitle: 'Панель управления',
             appointmentsTab: 'Записи',
         },
+        // --- Новый раздел для управления боковым меню ---
+        navigation: [
+            { id: '/', label: 'Дашборд', icon: 'bi-speedometer2', enabled: true },
+            { id: '/clients', label: 'Клиенты', icon: 'bi-people', enabled: true },
+            { id: '/cars', label: 'Автомобили', icon: 'bi-car-front', enabled: true },
+            { id: '/services', label: 'Услуги', icon: 'bi-tools', enabled: true },
+            { id: '/employees', label: 'Сотрудники', icon: 'bi-person-badge', enabled: true },
+            { id: '/appointments', label: 'Записи', icon: 'bi-calendar-check', enabled: true },
+            { id: '/shifts', label: 'Смены', icon: 'bi-clock', enabled: true },
+            { id: '/carwashes', label: 'Мойки', icon: 'bi-building', enabled: true },
+            { id: '/washbays', label: 'Моечные места', icon: 'bi-geo-alt', enabled: true },
+            { id: '/load-dashboard', label: 'Загрузка моек', icon: 'bi-calendar-week', enabled: true },
+            { id: '/settings', label: 'Настройки', icon: 'bi-gear', enabled: true },
+        ],
     },
 };
 
@@ -167,6 +181,7 @@ const configSlice = createSlice({
             .addCase(loadConfig.fulfilled, (state, action) => {
                 state.loading = 'succeeded';
                 state.config = action.payload;
+                console.log(state.config);
                 state.draftConfig = action.payload;
                 state.isEditing = false;
                 state.error = null;

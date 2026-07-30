@@ -11,6 +11,9 @@ const Settings = () => {
                 <ListGroup.Item action onClick={() => navigate('/settings/widgets')}>
                     Виджет заявок
                 </ListGroup.Item>
+                <ListGroup.Item action onClick={() => navigate('/settings/navigation')}>
+                    Боковое меню
+                </ListGroup.Item>
                 {/* здесь будут другие пункты */}
             </ListGroup>
         </Container>

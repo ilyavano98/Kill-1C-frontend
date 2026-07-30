@@ -56,10 +56,10 @@ export const useCrud = ({
             const payload = transformPayload(form);
             if (editing) {
                 await updateItem(editing.id, payload);
-                addNotification(`${entityName} успешно обновлена`, 'success');
+                addNotification(`Строка успешно обновлена`, 'success');
             } else {
                 await createItem(payload);
-                addNotification(`${entityName} успешно добавлена`, 'success');
+                addNotification(`Строка успешно добавлена`, 'success');
             }
             setShow(false);
             setEditing(null);
