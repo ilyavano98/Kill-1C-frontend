@@ -49,14 +49,12 @@ const Clients = () => {
         { key: 'name', label: 'ФИО', filterType: 'text' },
         { key: 'phone', label: 'Телефон', filterType: 'text' },
         { key: 'email', label: 'Электронная почта', filterType: 'text' },
-        { key: 'preferences', label: 'Предпочтения', filterType: 'text'},
     ];
 
     const fields = [
         { key: 'name', placeholder: 'Имя' },
-        { key: 'phone', placeholder: 'Телефон' },
-        { key: 'email', placeholder: 'Email' },
-        { key: 'preferences', fieldType: 'textarea', placeholder: 'Предпочтения' },
+        { key: 'phone', fieldType: 'tel', placeholder: 'Телефон' },
+        { key: 'email', fieldType: 'email', placeholder: 'Email', required: false},
     ];
 
     const addButton = <Button onClick={openAdd}>+ Клиент</Button>;

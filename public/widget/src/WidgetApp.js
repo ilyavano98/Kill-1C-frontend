@@ -47,7 +47,9 @@ const WidgetApp = ({ widgetId, baseUrl }) => {
         try {
             const response = await fetch(`${baseUrl}/api/widgets/${widgetId}/submit`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json;charset=UTF-8',
+                },
                 body: JSON.stringify({ fields: formData }),
             });
             if (!response.ok) throw new Error('Submit failed');
@@ -69,7 +71,6 @@ const WidgetApp = ({ widgetId, baseUrl }) => {
         }
     };
 
-    // Если конфиг ещё не загружен или ошибка
     if (loading) {
         return (
             <div className="crm-widget-container">
@@ -90,7 +91,6 @@ const WidgetApp = ({ widgetId, baseUrl }) => {
         );
     }
 
-    // ✅ Теперь точно уверены, что config не undefined
     const widgetConfig = config;
 
     return (

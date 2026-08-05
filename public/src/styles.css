@@ -1338,3 +1338,25 @@ th[data-sort="desc"] span::after {
     display: block;
   }
 }
+.entity-modal-wide .modal-dialog {
+  max-width: 920px;
+  width: 95%;
+}
+
+@media (max-width: 992px) {
+  .entity-modal-wide .modal-dialog {
+    max-width: 800px;
+    width: 95%;
+  }
+}
+
+@media (max-width: 768px) {
+  .entity-modal-wide .modal-dialog {
+    max-width: 100%;
+    width: 95%;
+    margin: 0.5rem;
+  }
+}
+.widget-preview {
+  z-index: 100 !important;
+}

@@ -95,9 +95,14 @@ export const DataTable = ({
     const startIndex = (currentPage - 1) * effectiveItemsPerPage;
     const currentItems = sortedData.slice(startIndex, startIndex + effectiveItemsPerPage);
 
+    //todo Вернуть когда решу проблему использования customFilters
+    /*useEffect(() => {
+        setCurrentPage(1);
+    }, [filterColumn, filterValues, customFilters, sortConfig]);*/
+
     useEffect(() => {
         setCurrentPage(1);
-    }, [filterColumn, filterValues, customFilters, sortConfig]);
+    }, [filterColumn, filterValues, sortConfig]);
 
     const prevDataLength = React.useRef(data.length);
     useEffect(() => {

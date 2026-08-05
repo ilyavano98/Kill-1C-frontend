@@ -397,7 +397,7 @@ export const WidgetEditor = () => {
                         {widgets.map(w => (
                             <ListGroup.Item
                                 key={w.id}
-                                action
+                                as="div" // <-- добавить, чтобы точно не был button
                                 active={selectedWidgetId === w.id}
                                 onClick={() => handleSelectWidget(w.id)}
                                 className="d-flex justify-content-between align-items-center"
@@ -416,7 +416,7 @@ export const WidgetEditor = () => {
                             </ListGroup.Item>
                         ))}
                         {widgets.length === 0 && !isCreating && (
-                            <ListGroup.Item>Нет виджетов</ListGroup.Item>
+                            <ListGroup.Item as="div">Нет виджетов</ListGroup.Item>
                         )}
                     </ListGroup>
                     <Button
@@ -692,7 +692,7 @@ export const WidgetEditor = () => {
 
                 {/* Правая колонка – предпросмотр */}
                 <Col md={3}>
-                    <div className="border rounded p-3 bg-light sticky-top" style={{ top: 20 }}>
+                    <div className="border rounded p-3 bg-light sticky-top widget-preview" style={{ top: 20 }}>
                         <h5>Предпросмотр</h5>
                         {currentWidget ? (
                             <div

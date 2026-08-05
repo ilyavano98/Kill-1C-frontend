@@ -89,9 +89,9 @@ const Shifts = () => {
             placeholder: 'Выберите сотрудника',
             options: employees.map(e => ({ value: e.id, label: e.name })),
         },
-        { key: 'start', fieldType: 'datetime', placeholder: 'Начало' },
-        { key: 'end', fieldType: 'datetime', placeholder: 'Конец' },
-        { key: 'carsCount', fieldType: 'number', placeholder: 'Авто обработано' },
+        { key: 'start', fieldType: 'datetime', label: 'Начало', placeholder: 'Начало' },
+        { key: 'end', fieldType: 'datetime', label: 'Конец', placeholder: 'Конец' },
+        { key: 'carsCount', fieldType: 'number', placeholder: 'Авто обработано', min: 0, step: 1, required: false },
     ];
 
     const addButton = <Button onClick={openAdd}>+ Смена</Button>;

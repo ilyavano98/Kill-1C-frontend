@@ -67,6 +67,7 @@ const Layout = () => {
 
   // Загрузка данных
   const load = async () => {
+    setLoading(true); // можно добавить, чтобы показывать индикатор, но не обязательно
     try {
       const [clientsData, carsData, servicesData, employeesData, baysData] = await Promise.all([
         getClients(),
@@ -82,6 +83,8 @@ const Layout = () => {
       setBays(Array.isArray(baysData) ? baysData : baysData?.data || []);
     } catch (e) {
       console.error('LOAD ERROR:', e);
+    } finally {
+      setLoading(false); // <-- добавляем эту строку
     }
   };
 
@@ -237,6 +240,7 @@ const Layout = () => {
       comment: '',
       washBayId: '',
     });
+    setLoading(false); // <-- добавляем, чтобы снять блокировку
     setShow(true);
     setMenuOpen(false);
   };
