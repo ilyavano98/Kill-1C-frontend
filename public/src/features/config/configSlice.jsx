@@ -50,7 +50,6 @@ export const DEFAULT_CONFIG = {
             dashboardTitle: 'Панель управления',
             appointmentsTab: 'Записи',
         },
-        // --- Новый раздел для управления боковым меню ---
         navigation: [
             { id: '/', label: 'Дашборд', icon: 'bi-speedometer2', enabled: true },
             { id: '/clients', label: 'Клиенты', icon: 'bi-people', enabled: true },
@@ -62,6 +61,7 @@ export const DEFAULT_CONFIG = {
             { id: '/carwashes', label: 'Мойки', icon: 'bi-building', enabled: true },
             { id: '/washbays', label: 'Моечные места', icon: 'bi-geo-alt', enabled: true },
             { id: '/load-dashboard', label: 'Загрузка моек', icon: 'bi-calendar-week', enabled: true },
+            { id: '/calendar', label: 'Календарь', icon: 'bi-calendar3', enabled: true },
             { id: '/settings', label: 'Настройки', icon: 'bi-gear', enabled: true },
         ],
     },
