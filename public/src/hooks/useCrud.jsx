@@ -50,10 +50,10 @@ export const useCrud = ({
     }, [load]);
 
     // Сохранение (создание или обновление)
-    const save = useCallback(async () => {
+    const save = useCallback(async (dataOverride = null) => {
         setLoading(true);
         try {
-            const payload = transformPayload(form);
+            const payload = dataOverride ? transformPayload(dataOverride) : transformPayload(form);
             if (editing) {
                 await updateItem(editing.id, payload);
                 addNotification(`Строка успешно обновлена`, 'success');
@@ -66,7 +66,6 @@ export const useCrud = ({
             setForm(initialForm);
             await load();
         } catch (e) {
-            console.error('SAVE ERROR:', e);
             addNotification(`Ошибка при сохранении ${entityName.toLowerCase()}`, 'danger');
         } finally {
             setLoading(false);

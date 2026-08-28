@@ -102,4 +102,97 @@ export const deleteWidget = (id) => api.delete(`/widgets/${id}`);
 export const getWidgetConfig = (id) => publicApi.get(`/widgets/${id}/config`);
 export const submitWidgetForm = (id, data) => publicApi.post(`/widgets/${id}/submit`, data);
 
+// ============================================================
+//  СКЛАДСКОЙ УЧЕТ
+// ============================================================
+
+// ---- СПРАВОЧНИКИ ----
+// Места хранения (склады, магазины, транзит и т.д.)
+export const getLocations = () => api.get('/inventory/catalog/locations');
+export const createLocation = (data) => api.post('/inventory/catalog/locations', data);
+export const updateLocation = (id, data) => api.put(`/inventory/catalog/locations/${id}`, data);
+export const deleteLocation = (id) => api.delete(`/inventory/catalog/locations/${id}`);
+
+// Типы единиц измерения
+export const getUnitTypes = () => api.get('/inventory/catalog/unit-types');
+export const createUnitType = (data) => api.post('/inventory/catalog/unit-types', data);
+export const updateUnitType = (id, data) => api.put(`/inventory/catalog/unit-types/${id}`, data);
+export const deleteUnitType = (id) => api.delete(`/inventory/catalog/unit-types/${id}`);
+
+// Номенклатура (товары, оборудование)
+export const getCatalogItems = () => api.get('/inventory/catalog/items');
+export const createCatalogItem = (data) => api.post('/inventory/catalog/items', data);
+export const updateCatalogItem = (id, data) => api.put(`/inventory/catalog/items/${id}`, data);
+export const deleteCatalogItem = (id) => api.delete(`/inventory/catalog/items/${id}`);
+
+// Единицы измерения товаров (привязка к конкретному товару)
+export const getUnits = () => api.get('/inventory/catalog/units');
+export const createUnit = (data) => api.post('/inventory/catalog/units', data); // обычно через POST /items/{itemId}/units
+export const updateUnit = (id, data) => api.put(`/inventory/catalog/units/${id}`, data);
+export const deleteUnit = (id) => api.delete(`/inventory/catalog/units/${id}`);
+
+// Партии и серийные номера
+export const getCatalogLots = () => api.get('/inventory/catalog/lots');
+export const createCatalogLot = (data) => api.post('/inventory/catalog/lots', data);
+export const updateCatalogLot = (id, data) => api.put(`/inventory/catalog/lots/${id}`, data);
+export const deleteCatalogLot = (id) => api.delete(`/inventory/catalog/lots/${id}`);
+
+// Категории товаров
+export const getCategories = () => api.get('/inventory/catalog/categories');
+export const createCategory = (data) => api.post('/inventory/catalog/categories', data);
+export const updateCategory = (id, data) => api.put(`/inventory/catalog/categories/${id}`, data);
+export const deleteCategory = (id) => api.delete(`/inventory/catalog/categories/${id}`);
+
+// Сотрудники материального учёта (отдельно от основных сотрудников CRM)
+export const getInventoryEmployees = () => api.get('/inventory/catalog/employees');
+export const createInventoryEmployee = (data) => api.post('/inventory/catalog/employees', data);
+export const updateInventoryEmployee = (id, data) => api.put(`/inventory/catalog/employees/${id}`, data);
+export const deleteInventoryEmployee = (id) => api.delete(`/inventory/catalog/employees/${id}`);
+
+// ---- СКЛАДСКИЕ ОПЕРАЦИИ ----
+// Поступления товаров
+export const getReceipts = (params) => api.get('/inventory/receipts', { params });
+export const createReceipt = (data) => api.post('/inventory/receipts', data);
+export const updateReceipt = (id, data) => api.put(`/inventory/receipts/${id}`, data);
+export const deleteReceipt = (id) => api.delete(`/inventory/receipts/${id}`);
+
+// Остатки (балансы)
+export const getBalances = (params) => api.get('/inventory/balances', { params });
+
+// Перемещения
+export const getTransfers = (params) => api.get('/inventory/transfers', { params });
+export const createTransfer = (data) => api.post('/inventory/transfers', data);
+export const updateTransfer = (id, data) => api.put(`/inventory/transfers/${id}`, data);
+export const deleteTransfer = (id) => api.delete(`/inventory/transfers/${id}`);
+export const shipTransfer = (id, data) => api.post(`/inventory/transfers/${id}/ship`, data);
+export const receiveTransfer = (id, data) => api.post(`/inventory/transfers/${id}/receive`, data);
+export const discrepancyTransfer = (id, data) => api.post(`/inventory/transfers/${id}/discrepancy`, data);
+export const returnTransfer = (id, data) => api.post(`/inventory/transfers/${id}/return`, data);
+export const cancelTransfer = (id) => api.post(`/inventory/transfers/${id}/cancel`);
+
+// Инвентаризация
+export const getInventoryCounts = (params) => api.get('/inventory/inventory-counts', { params });
+export const createInventoryCount = (data) => api.post('/inventory/inventory-counts', data);
+export const updateInventoryCount = (id, data) => api.put(`/inventory/inventory-counts/${id}`, data);
+export const deleteInventoryCount = (id) => api.delete(`/inventory/inventory-counts/${id}`);
+
+// Списания
+export const getDisposals = (params) => api.get('/inventory/disposals', { params });
+export const createDisposal = (data) => api.post('/inventory/disposals', data);
+export const updateDisposal = (id, data) => api.put(`/inventory/disposals/${id}`, data);
+export const deleteDisposal = (id) => api.delete(`/inventory/disposals/${id}`);
+
+
+// Журнал движений
+export const getMovements = (params) => api.get('/inventory/movements', { params });
+
+// Выдача имущества сотрудникам
+export const getEmployeeAssets = (params) => api.get('/inventory/employee-assets', { params });
+export const createEmployeeAsset = (data) => api.post('/inventory/employee-assets', data);
+export const returnEmployeeAsset = (id, data) => api.post(`/inventory/employee-assets/${id}/return`, data);
+
+// Назначение материально ответственных лиц
+export const createResponsibility = (data) => api.post('/inventory/responsibilities', data);
+export const getResponsibilities = (params) => api.get('/inventory/responsibilities', { params });
+
 export default api;

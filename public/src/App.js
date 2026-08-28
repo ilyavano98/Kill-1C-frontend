@@ -26,6 +26,11 @@ import AdminRoute from "./components/AdminRoute";
 import CalendarPage from "./pages/CalendarPage";
 import AppInitializer from "./context/AppInitializer";
 import NavigationEditor from "./components/NavigationEditor";
+import Receipts from "./pages/Receipt/Receipts";
+import Disposals from "./pages/Disposals/Disposals";
+import Transfers from "./pages/Transfers/Transfers";
+import Inventory from "./pages/Inventory/Inventory";
+import Items from "./pages/Items/Items";
 
 // Создаём store
 const store = configureStore({
@@ -52,11 +57,16 @@ function App() {
                                 <Route path="/cars" element={<Cars />} />
                                 <Route path="/services" element={<Services />} />
                                 <Route path="/employees" element={<Employees />} />
+                                <Route path="/receipts" element={<Receipts />} />
                                 <Route path="/appointments" element={<Appointments />} />
                                 <Route path="/shifts" element={<Shifts />} />
+                                <Route path="/transfers" element={<Transfers />} />
+                                <Route path="/inventory" element={<Inventory />} />
+                                <Route path="/warehouse-items" element={<Items />} />
                                 <Route path="/carwashes" element={<CarWashes />} />
                                 <Route path="/washbays" element={<WashBays />} />
                                 <Route path="/load-dashboard" element={<LoadDashboard />} />
+                                <Route path="/disposals" element={<Disposals />} />
                                 <Route path="/calendar" element={<CalendarPage />} />
                                 <Route path="/settings" element={
                                     <AdminRoute>

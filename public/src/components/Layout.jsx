@@ -181,7 +181,19 @@ const Layout = () => {
     { path: '/cars', icon: 'bi-car-front', label: 'Автомобили', enabled: true },
     { path: '/services', icon: 'bi-tools', label: 'Услуги', enabled: true },
     { path: '/employees', icon: 'bi-person-badge', label: 'Сотрудники', enabled: true },
+    { path: '/receipts', icon: 'bi-arrow-down-circle', label: 'Поступление товаров', enabled: true },
     { path: '/appointments', icon: 'bi-calendar-check', label: 'Записи', enabled: true },
+    // Группа "Склад"
+    { id: 'group-warehouse', label: 'Склад', icon: 'bi-box-seam', enabled: true, group: true },
+    { id: '/receipts', label: 'Поступление товаров', icon: 'bi-arrow-down-circle', enabled: true, group: 'Склад' },
+    { id: '/disposals', label: 'Списание товаров', icon: 'bi-arrow-up-circle', enabled: true, group: 'Склад' },
+    { id: '/transfers', label: 'Перемещение товаров', icon: 'bi-arrow-left-right', enabled: true, group: 'Склад' },
+    { id: '/inventory', label: 'Инвентаризация', icon: 'bi-clipboard-check', enabled: true, group: 'Склад' },
+    { id: '/warehouse-items', label: 'Товары', icon: 'bi-box', enabled: true, group: 'Склад' },
+    { id: '/counterparties', label: 'Контрагенты', icon: 'bi-building', enabled: true, group: 'Склад' },
+    { id: '/warehouses', label: 'Склады', icon: 'bi-warehouse', enabled: true, group: 'Склад' },
+    { id: '/units', label: 'Единицы измерения', icon: 'bi-rulers', enabled: true, group: 'Склад' },
+
     { path: '/shifts', icon: 'bi-clock', label: 'Смены', enabled: true },
     { path: '/carwashes', icon: 'bi-building', label: 'Мойки', enabled: true },
     { path: '/washbays', icon: 'bi-geo-alt', label: 'Моечные места', enabled: true },
@@ -192,16 +204,46 @@ const Layout = () => {
 
 // Приводим конфиг к формату { path, icon, label, enabled }
   const configNav = config?.preferences?.navigation || [];
-  const navItems = configNav.length > 0
-      ? configNav
-          .filter(item => item.enabled !== false)
-          .map(item => ({
-            path: item.path || item.id, // если есть path — используем его, иначе id (который является путём)
-            icon: item.icon,
+  let navItems = [];
+
+  if (configNav.length > 0) {
+    navItems = configNav
+        .filter(item => item.enabled !== false)
+        .map(item => {
+          // Если это заголовок группы (group === true)
+          if (item.group === true) {
+            return {
+              id: item.id,
+              label: item.label,
+              icon: item.icon,
+              group: true,
+              enabled: item.enabled,
+            };
+          }
+          // Если это дочерний элемент группы (group — строка)
+          if (item.group && typeof item.group === 'string') {
+            return {
+              id: item.id,
+              path: item.id, // путь совпадает с id
+              label: item.label,
+              icon: item.icon,
+              group: item.group, // например, 'Склад'
+              enabled: item.enabled,
+            };
+          }
+          // Обычный пункт без группы
+          return {
+            id: item.id,
+            path: item.id,
             label: item.label,
-            id: item.id || item.path, // уникальный ключ
-          }))
-      : defaultNavItems.filter(item => item.enabled !== false);
+            icon: item.icon,
+            enabled: item.enabled,
+          };
+        });
+  } else {
+    // Если конфиг пуст, используем дефолтный
+    navItems = defaultNavItems.filter(item => item.enabled !== false);
+  }
 
   // Заголовок страницы – читаем из конфига меню
   const sectionTitle = useMemo(() => {

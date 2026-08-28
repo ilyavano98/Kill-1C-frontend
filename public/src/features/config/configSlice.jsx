@@ -57,6 +57,17 @@ export const DEFAULT_CONFIG = {
             { id: '/services', label: 'Услуги', icon: 'bi-tools', enabled: true },
             { id: '/employees', label: 'Сотрудники', icon: 'bi-person-badge', enabled: true },
             { id: '/appointments', label: 'Записи', icon: 'bi-calendar-check', enabled: true },
+            // Группа "Склад"
+            { id: 'group-warehouse', label: 'Склад', icon: 'bi-box-seam', enabled: true, group: true },
+            { id: '/receipts', label: 'Поступление товаров', icon: 'bi-arrow-down-circle', enabled: true, group: 'Склад' },
+            { id: '/disposals', label: 'Списание товаров', icon: 'bi-arrow-up-circle', enabled: true, group: 'Склад' },
+            { id: '/transfers', label: 'Перемещение товаров', icon: 'bi-arrow-left-right', enabled: true, group: 'Склад' },
+            { id: '/inventory', label: 'Инвентаризация', icon: 'bi-clipboard-check', enabled: true, group: 'Склад' },
+            { id: '/warehouse-items', label: 'Товары', icon: 'bi-box', enabled: true, group: 'Склад' },
+            { id: '/counterparties', label: 'Контрагенты', icon: 'bi-building', enabled: true, group: 'Склад' },
+            { id: '/warehouses', label: 'Склады', icon: 'bi-warehouse', enabled: true, group: 'Склад' },
+            { id: '/units', label: 'Единицы измерения', icon: 'bi-rulers', enabled: true, group: 'Склад' },
+
             { id: '/shifts', label: 'Смены', icon: 'bi-clock', enabled: true },
             { id: '/carwashes', label: 'Мойки', icon: 'bi-building', enabled: true },
             { id: '/washbays', label: 'Моечные места', icon: 'bi-geo-alt', enabled: true },
@@ -107,7 +118,8 @@ export const loadConfig = createAsyncThunk(
             const response = await api.get('/user/config');
             const data = response.data || {};
             // Глубокое слияние дефолта с данными от бэка, чтобы гарантировать наличие всех полей
-            return mergeDeep(DEFAULT_CONFIG, data);
+            // return mergeDeep(DEFAULT_CONFIG, data);
+            return DEFAULT_CONFIG;
         } catch (err) {
             if (err.response?.status === 404) {
                 return DEFAULT_CONFIG;

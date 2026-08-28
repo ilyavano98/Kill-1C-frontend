@@ -1,38 +1,167 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import './Sidebar.css';
 
 const Sidebar = ({ isOpen, onClose, navItems, onCreateClick }) => {
+    const isMobile = window.innerWidth <= 768;
+    const [subMenuOpen, setSubMenuOpen] = useState(false);
+    const [expandedGroups, setExpandedGroups] = useState(() => {
+        const groups = {};
+        navItems.forEach(item => {
+            if (item.group === true) {
+                groups[item.label] = true;
+            }
+        });
+        return groups;
+    });
+
+    // Закрываем подменю при переходе на другую страницу
+    useEffect(() => {
+        setSubMenuOpen(false);
+    }, [window.location.pathname]);
+
+    const toggleGroup = (groupName) => {
+        if (isMobile) {
+            // На мобилках – вертикальное раскрытие
+            setExpandedGroups(prev => ({
+                ...prev,
+                [groupName]: !prev[groupName],
+            }));
+        } else {
+            // На ПК – открываем подменю справа
+            setSubMenuOpen(prev => !prev);
+        }
+    };
+
+    // Собираем группы и одиночные пункты
+    const groups = {};
+    const standalone = [];
+
+    navItems.forEach(item => {
+        if (item.group === true) {
+            groups[item.label] = {
+                header: item,
+                children: [],
+            };
+        } else if (item.group && typeof item.group === 'string') {
+            if (!groups[item.group]) {
+                groups[item.group] = { header: null, children: [] };
+            }
+            groups[item.group].children.push(item);
+        } else {
+            standalone.push(item);
+        }
+    });
+
+    // Находим детей для группы "Склад"
+    const warehouseGroup = groups['Склад'];
+    const warehouseChildren = warehouseGroup?.children || [];
+
     return (
         <>
             {isOpen && <div className="sidebar-overlay" onClick={onClose}></div>}
-            <aside className={`sidebar ${isOpen ? 'open' : ''}`}>
-                <div className="sidebar-header">
-                    <div className="logo">🧼</div>
-                    <div className="brand-name">Wash CRM</div>
-                    <button className="close-btn" onClick={onClose}>
-                        <i className="bi bi-x-lg"></i>
+            <div className="sidebar-wrapper">
+                <aside className={`sidebar ${isOpen ? 'open' : ''}`}>
+                    <div className="sidebar-header">
+                        <div className="logo">🧼</div>
+                        <div className="brand-name">MiniCRM</div>
+                        <button className="close-btn" onClick={onClose}>
+                            <i className="bi bi-x-lg"></i>
+                        </button>
+                    </div>
+                    <nav className="sidebar-nav">
+                        {/* Одиночные пункты */}
+                        {standalone.map((item) => (
+                            <NavLink
+                                key={item.id}
+                                to={item.path}
+                                end={item.path === '/'}
+                                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                                onClick={() => { onClose(); setSubMenuOpen(false); }}
+                            >
+                                <i className={`bi ${item.icon}`}></i>
+                                <span className="nav-label">{item.label}</span>
+                            </NavLink>
+                        ))}
+
+                        {/* Группы (только для мобилок – вертикальное раскрытие) */}
+                        {isMobile && Object.keys(groups).map((groupName) => {
+                            const { header, children } = groups[groupName];
+                            if (children.length === 0) return null;
+                            const isExpanded = expandedGroups[groupName] !== false;
+                            const groupIcon = header?.icon || 'bi-folder';
+                            const groupLabel = header?.label || groupName;
+
+                            return (
+                                <div key={groupName} className="sidebar-group">
+                                    <div
+                                        className="sidebar-group-header"
+                                        onClick={() => toggleGroup(groupName)}
+                                    >
+                                        <i className={`bi ${groupIcon}`}></i>
+                                        <span className="nav-label">{groupLabel}</span>
+                                        <i className={`bi ${isExpanded ? 'bi-chevron-down' : 'bi-chevron-right'} group-arrow`}></i>
+                                    </div>
+                                    <div className={`sidebar-group-items ${isExpanded ? 'expanded' : 'collapsed'}`}>
+                                        {children.map((item) => (
+                                            <NavLink
+                                                key={item.id}
+                                                to={item.path}
+                                                end={item.path === '/'}
+                                                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                                                onClick={onClose}
+                                            >
+                                                <i className={`bi ${item.icon}`}></i>
+                                                <span className="nav-label">{item.label}</span>
+                                            </NavLink>
+                                        ))}
+                                    </div>
+                                </div>
+                            );
+                        })}
+
+                        {/* На ПК – только заголовок группы "Склад" (кликабельный) */}
+                        {!isMobile && warehouseGroup && (
+                            <div
+                                className={`nav-link ${subMenuOpen ? 'active' : ''}`}
+                                onClick={() => toggleGroup('Склад')}
+                                style={{ cursor: 'pointer' }}
+                            >
+                                <i className={`bi ${warehouseGroup.header?.icon || 'bi-box-seam'}`}></i>
+                                <span className="nav-label">{warehouseGroup.header?.label || 'Склад'}</span>
+                                <i className={`bi ${subMenuOpen ? 'bi-chevron-left' : 'bi-chevron-right'} group-arrow`}></i>
+                            </div>
+                        )}
+                    </nav>
+                    <button className="create-btn" onClick={onCreateClick}>
+                        <i className="bi bi-plus-lg"></i>
+                        <span className="btn-label">Создать</span>
                     </button>
-                </div>
-                <nav className="sidebar-nav">
-                    {navItems.map((item) => (
-                        <NavLink
-                            key={item.id}
-                            to={item.path}
-                            end // точное совпадение пути
-                            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-                            onClick={onClose}
-                        >
-                            <i className={`bi ${item.icon}`}></i>
-                            <span className="nav-label">{item.label}</span>
-                        </NavLink>
-                    ))}
-                </nav>
-                <button className="create-btn" onClick={onCreateClick}>
-                    <i className="bi bi-plus-lg"></i>
-                    <span className="btn-label">Создать</span>
-                </button>
-            </aside>
+                </aside>
+
+                {/* Подменю для ПК */}
+                {!isMobile && subMenuOpen && (
+                    <div className="sidebar-submenu">
+                        <div className="sidebar-submenu-header">
+                            <span>{warehouseGroup?.header?.label || 'Склад'}</span>
+                        </div>
+                        <nav className="sidebar-submenu-nav">
+                            {warehouseChildren.map((item) => (
+                                <NavLink
+                                    key={item.id}
+                                    to={item.path}
+                                    end={item.path === '/'}
+                                    className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                                    onClick={() => { onClose(); setSubMenuOpen(false); }}
+                                >
+                                    <i className={`bi ${item.icon}`}></i>
+                                    <span className="nav-label">{item.label}</span>
+                                </NavLink>
+                            ))}
+                        </nav>
+                    </div>
+                )}
+            </div>
         </>
     );
 };

@@ -1,157 +1,280 @@
-/* Базовые стили для обоих режимов */
-.sidebar {
+/* ============================================================
+   ОСНОВНОЙ САЙДБАР (на ПК свёрнут, расширяется при наведении)
+   ============================================================ */
+.sidebar-wrapper {
     display: flex;
-    flex-direction: column;
-    background: var(--sidebar-bg, #f8f9fa);
-    color: var(--sidebar-text, #212529);
-    overflow-y: auto;
-    transition: width 0.3s ease, left 0.3s ease;
-    z-index: 999;
-    box-shadow: 2px 0 10px rgba(0,0,0,0.1);
-    flex-shrink: 0;
-}
-
-/* === ДЕСКТОПНЫЙ РЕЖИМ === */
-.sidebar.desktop {
     position: sticky;
     top: 0;
     height: 100vh;
-    width: 60px; /* свёрнуто */
+    z-index: 999;
+}
+
+.sidebar {
+    width: 90px;
+    min-width: 90px;
+    height: 100vh;
+    background: var(--sidebar-bg);
+    color: var(--sidebar-text);
+    flex-shrink: 0;
+    overflow-y: auto;
     overflow-x: hidden;
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+    transition: width 0.25s ease, min-width 0.25s ease;
 }
 
-.sidebar.desktop.expanded {
+.sidebar:hover {
     width: 260px;
+    min-width: 260px;
 }
 
-/* Скрываем текст на десктопе, если свёрнуто */
-.sidebar.desktop .nav-label,
-.sidebar.desktop .brand-name,
-.sidebar.desktop .btn-label {
-    opacity: 0;
-    white-space: nowrap;
-    transition: opacity 0.2s ease;
-}
-
-.sidebar.desktop.expanded .nav-label,
-.sidebar.desktop.expanded .brand-name,
-.sidebar.desktop.expanded .btn-label {
-    opacity: 1;
-}
-
-/* Иконки всегда видны */
-.sidebar.desktop .nav-link i {
-    font-size: 1.4rem;
-    min-width: 24px;
-    text-align: center;
-}
-
-.sidebar.desktop .sidebar-header {
+.sidebar-header {
     display: flex;
     align-items: center;
     padding: 1rem 0.75rem;
-    gap: 0.5rem;
-    border-bottom: 1px solid rgba(0,0,0,0.05);
-    justify-content: flex-start;
-}
-
-.sidebar.desktop .logo {
-    font-size: 1.8rem;
-}
-
-.sidebar.desktop .create-btn {
-    width: calc(100% - 1rem);
-    margin: 0.5rem auto;
-    padding: 0.5rem;
-    justify-content: center;
-}
-
-/* === МОБИЛЬНЫЙ РЕЖИМ === */
-.sidebar.mobile {
-    position: fixed;
-    left: -280px;
-    top: 0;
-    width: 280px;
-    height: 100%;
-    box-shadow: 2px 0 10px rgba(0,0,0,0.3);
-}
-
-.sidebar.mobile.expanded {
-    left: 0;
-}
-
-.sidebar.mobile .sidebar-header {
-    display: flex;
-    align-items: center;
-    padding: 1rem 1.5rem;
     gap: 0.75rem;
-    border-bottom: 1px solid rgba(0,0,0,0.05);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    white-space: nowrap;
 }
 
-.sidebar.mobile .close-btn {
-    display: block;
+.logo {
+    font-size: 2rem;
+}
+
+.brand-name {
+    font-weight: 700;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.sidebar:hover .brand-name {
+    opacity: 1;
+}
+
+.close-btn {
+    display: none;
     background: none;
     border: none;
     font-size: 1.5rem;
-    color: var(--sidebar-text, #212529);
+    color: var(--sidebar-text);
     cursor: pointer;
     margin-left: auto;
 }
 
-.sidebar.mobile .nav-label,
-.sidebar.mobile .brand-name,
-.sidebar.mobile .btn-label {
-    opacity: 1;
-    display: inline-block;
+/* Навигация */
+.sidebar-nav {
+    padding: 0.5rem 0;
 }
 
-/* === ОБЩИЕ СТИЛИ ДЛЯ ССЫЛОК === */
-.sidebar-nav .nav-link {
+.nav-link {
     display: flex;
     align-items: center;
-    padding: 0.7rem 1.2rem;
+    padding: 0.6rem 0.75rem;
     gap: 0.75rem;
-    color: var(--sidebar-text, #212529);
+    color: var(--sidebar-text);
     text-decoration: none;
-    transition: background 0.2s;
+    transition: background 0.2s, opacity 0.2s;
     white-space: nowrap;
+    border-radius: 6px;
+    margin: 0.15rem 0.3rem;
+    cursor: pointer;
 }
 
-.sidebar-nav .nav-link:hover {
-    background: var(--sidebar-hover-bg, #dee2e6);
-}
-
-.sidebar-nav .nav-link.active {
-    background: var(--sidebar-active-bg, #e9ecef);
-    font-weight: 600;
-}
-
-.sidebar-nav .nav-link i {
+.nav-link i {
     font-size: 1.2rem;
     min-width: 24px;
     text-align: center;
 }
 
-.create-btn {
+.nav-link .nav-label {
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.sidebar:hover .nav-link .nav-label {
+    opacity: 1;
+}
+
+.nav-link:hover {
+    background: var(--sidebar-hover-bg);
+}
+
+.nav-link.active {
+    background: var(--sidebar-active-bg);
+    font-weight: 600;
+}
+
+/* Группа "Склад" в основном меню */
+.sidebar .nav-link .group-arrow {
+    margin-left: auto;
+    font-size: 0.8rem;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.sidebar:hover .nav-link .group-arrow {
+    opacity: 1;
+}
+
+/* ===== ПОДМЕНЮ (ПК) ===== */
+.sidebar-submenu {
+    position: relative;
+    height: 100vh;
+    background: var(--sidebar-bg);
+    border-left: 1px solid rgba(0, 0, 0, 0.05);
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.05);
+    overflow-y: auto;
+    flex-shrink: 0;
+    animation: slideInRight 0.25s ease;
+    padding-right: 0.5rem;
+    min-width: 200px;
+}
+
+@keyframes slideInRight {
+    from {
+        opacity: 0;
+        transform: translateX(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.sidebar-submenu-header {
+    padding: 1rem 1.5rem;
+    font-weight: 700;
+    font-size: 1.1rem;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    color: var(--sidebar-text);
+    white-space: nowrap;
+}
+
+.sidebar-submenu-nav {
+    padding: 0.5rem 0;
+}
+
+.sidebar-submenu-nav .nav-link {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 0.7rem;
-    background: #2563eb;
-    color: white;
-    border: none;
-    border-radius: 8px;
-    font-weight: 600;
-    cursor: pointer;
+    padding: 0.6rem 1.5rem;
+    gap: 0.75rem;
+    color: var(--sidebar-text);
+    text-decoration: none;
     transition: background 0.2s;
-    justify-content: center;
+    white-space: nowrap;
+    border-radius: 6px;
+    margin: 0.1rem 0.3rem;
 }
 
-.create-btn:hover {
-    background: #1d4ed8;
+.sidebar-submenu-nav .nav-link i {
+    font-size: 1.1rem;
+    min-width: 24px;
+    text-align: center;
 }
 
-/* === ОВЕРЛЕЙ (только мобилки) === */
+.sidebar-submenu-nav .nav-link .nav-label {
+    opacity: 1 !important;
+}
+
+.sidebar-submenu-nav .nav-link:hover {
+    background: var(--sidebar-hover-bg);
+}
+
+.sidebar-submenu-nav .nav-link.active {
+    background: var(--sidebar-active-bg);
+    font-weight: 600;
+}
+
+/* ===== МОБИЛЬНАЯ АДАПТАЦИЯ ===== */
+@media (max-width: 768px) {
+    .sidebar {
+        position: fixed;
+        left: -280px;
+        top: 0;
+        width: 280px;
+        min-width: 280px;
+        height: 100%;
+        transition: left 0.3s ease;
+        box-shadow: 2px 0 10px rgba(0, 0, 0, 0.3);
+    }
+    .sidebar.open {
+        left: 0;
+    }
+    .sidebar:hover {
+        width: 280px;
+        min-width: 280px;
+    }
+    .close-btn {
+        display: block;
+    }
+    .sidebar-overlay {
+        display: block;
+    }
+    .sidebar .nav-link .nav-label {
+        opacity: 1 !important;
+    }
+    .sidebar .brand-name {
+        opacity: 1 !important;
+    }
+    .sidebar .nav-link .group-arrow {
+        opacity: 1 !important;
+    }
+    .sidebar-submenu {
+        display: none;
+    }
+    /* Группы на мобилках – вертикальное раскрытие */
+    .sidebar-group {
+        margin: 0.25rem 0;
+    }
+    .sidebar-group-header {
+        display: flex;
+        align-items: center;
+        padding: 0.6rem 1.5rem;
+        gap: 0.75rem;
+        color: var(--sidebar-text);
+        cursor: pointer;
+        transition: background 0.2s;
+        border-radius: 6px;
+        margin: 0 0.5rem;
+        user-select: none;
+    }
+    .sidebar-group-header:hover {
+        background: var(--sidebar-hover-bg);
+    }
+    .sidebar-group-header i:first-child {
+        font-size: 1.2rem;
+        min-width: 24px;
+        text-align: center;
+    }
+    .sidebar-group-header .nav-label {
+        flex: 1;
+        font-weight: 600;
+    }
+    .sidebar-group-header .group-arrow {
+        font-size: 0.9rem;
+        transition: transform 0.25s ease;
+    }
+    .sidebar-group-items {
+        overflow: hidden;
+        transition: max-height 0.3s ease, opacity 0.3s ease;
+        max-height: 0;
+        opacity: 0;
+    }
+    .sidebar-group-items.expanded {
+        max-height: 800px;
+        opacity: 1;
+    }
+    .sidebar-group-items .nav-link {
+        padding-left: 2.8rem !important;
+        font-size: 0.9rem;
+        margin: 0.1rem 0.5rem;
+    }
+    .sidebar-group-items .nav-link i {
+        font-size: 1rem;
+        min-width: 20px;
+    }
+}
+
 .sidebar-overlay {
     display: none;
     position: fixed;
@@ -159,7 +282,7 @@
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0,0,0,0.5);
+    background: rgba(0, 0, 0, 0.5);
     z-index: 998;
 }
 
@@ -169,22 +292,43 @@
     }
 }
 
-/* === ДОПОЛНИТЕЛЬНО: скрываем кнопку закрытия на десктопе === */
-.sidebar.desktop .close-btn {
-    display: none !important;
+/* ===== КНОПКА "СОЗДАТЬ" ===== */
+.create-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: calc(100% - 1rem);
+    margin: 1rem auto;
+    padding: 0.6rem;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+    white-space: nowrap;
 }
 
-/* === ПЕРЕМЕННЫЕ ДЛЯ ТЕМЫ === */
-:root {
-    --sidebar-bg: #f8f9fa;
-    --sidebar-text: #212529;
-    --sidebar-active-bg: #e9ecef;
-    --sidebar-hover-bg: #dee2e6;
+.create-btn .btn-label {
+    opacity: 0;
+    transition: opacity 0.2s;
 }
 
-body.dark {
-    --sidebar-bg: #1a1f2e;
-    --sidebar-text: #e9ecef;
-    --sidebar-active-bg: #2c3a4f;
-    --sidebar-hover-bg: #2a3346;
+.sidebar:hover .create-btn .btn-label {
+    opacity: 1;
+}
+
+.create-btn:hover {
+    background: #1d4ed8;
+}
+
+@media (max-width: 768px) {
+    .create-btn {
+        width: calc(100% - 2rem);
+    }
+    .create-btn .btn-label {
+        opacity: 1;
+    }
 }
