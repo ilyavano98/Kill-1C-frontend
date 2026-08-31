@@ -68,6 +68,8 @@ export const DEFAULT_CONFIG = {
             { id: '/warehouses', label: 'Склады', icon: 'bi-warehouse', enabled: true, group: 'Склад' },
             { id: '/units', label: 'Единицы измерения', icon: 'bi-rulers', enabled: true, group: 'Склад' },
 
+            { id: '/pricing', label: 'Ценообразование', icon: 'bi-tag', enabled: true, group: 'Склад' },
+
             { id: '/shifts', label: 'Смены', icon: 'bi-clock', enabled: true },
             { id: '/carwashes', label: 'Мойки', icon: 'bi-building', enabled: true },
             { id: '/washbays', label: 'Моечные места', icon: 'bi-geo-alt', enabled: true },

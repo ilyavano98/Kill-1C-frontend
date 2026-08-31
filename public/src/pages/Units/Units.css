@@ -1,0 +1,18 @@
+.units-page {
+    padding: 0.5rem;
+}
+
+@media (max-width: 768px) {
+    .units-page .d-flex.justify-content-between {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.5rem;
+    }
+    .units-page .d-flex.gap-2 {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .units-page .form-select {
+        width: 100% !important;
+    }
+}

@@ -14,7 +14,7 @@ import { useMediaQuery } from '../../hooks/useMediaQuery';
 import ItemModal from './ItemModal';
 import CategoryTree from '../../components/CategoryTree';
 import './Items.css';
-import DataTable from "../components/DataTable";
+import DataTable from "../components/DataTable/DataTable";
 
 const Items = () => {
     const isMobile = useMediaQuery('(max-width: 768px)');
@@ -45,7 +45,7 @@ const Items = () => {
 
     // useCrud для загрузки, удаления, редактирования (без сохранения)
     const {
-        items,
+        items: rawItems,
         loading,
         show,
         setShow,
@@ -82,8 +82,16 @@ const Items = () => {
             ...item,
             units: item.units || [],
             price: item.lastPurchasePrice || '',
+            categoryId: item.category?.id || '', // извлекаем ID категории из объекта
         }),
     });
+
+    // Преобразуем данные: добавляем categoryId для фильтрации и упрощения доступа
+    const items = rawItems.map(item => ({
+        ...item,
+        categoryId: item.category?.id || null,
+        categoryName: item.category?.name || '—',
+    }));
 
     // Обработчик сохранения – прямой вызов API
     const handleSave = async (payload) => {
@@ -116,7 +124,7 @@ const Items = () => {
                 itemId = response.id;
                 addNotification('Товар создан', 'success');
             }
-            // Обработка единиц измерения
+            // Обработка единиц измерения (упрощённо – только добавление новых)
             if (payload.units && payload.units.length > 0) {
                 for (const unit of payload.units) {
                     if (unit.id) continue;
@@ -158,14 +166,13 @@ const Items = () => {
         }
     };
 
-    // Фильтр по категории
+    // Фильтр по категории (клиентская фильтрация через customFilters)
     const customFilters = {};
     if (selectedCategoryId) {
         customFilters.categoryId = selectedCategoryId;
     }
 
     // Функции отображения
-    const getCategoryName = (id) => categories.find(c => c.id === id)?.name || '—';
     const getTrackingTypeText = (type) => {
         const map = {
             QUANTITY: 'Количественный',
@@ -185,9 +192,9 @@ const Items = () => {
         { key: 'name', label: 'Наименование' },
         { key: 'sku', label: 'Артикул' },
         {
-            key: 'categoryId',
+            key: 'categoryName',
             label: 'Категория',
-            getDisplayValue: (item) => getCategoryName(item.categoryId),
+            getDisplayValue: (item) => item.categoryName || '—',
         },
         {
             key: 'trackingType',

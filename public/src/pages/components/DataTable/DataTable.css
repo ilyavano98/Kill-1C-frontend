@@ -1,0 +1,44 @@
+/* Стили для колонки действий – убираем фоновые и рамки, делаем прозрачной */
+.action-cell {
+    background: transparent !important;
+    border: none !important;
+    padding: 0.25rem 0 !important;
+    width: 40px;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.action-header {
+    background: transparent !important;
+    border: none !important;
+    padding: 0.5rem 0 !important;
+    width: 40px;
+    text-align: center;
+    font-weight: normal;
+    color: var(--text-muted, #6c757d);
+    font-size: 0.75rem;
+}
+
+/* Если нужно полностью скрыть заголовок "Действия" (оставить для доступности) */
+.action-header {
+    font-size: 0;
+}
+.action-header::before {
+    content: '⚙️';
+    font-size: 1rem;
+}
+
+/* Кнопка удаления – без фона, только иконка */
+.action-btn {
+    background: transparent !important;
+    border: none !important;
+    padding: 0.2rem 0.4rem !important;
+    font-size: 1.1rem;
+    color: var(--text-muted, #6c757d);
+    transition: color 0.2s, transform 0.2s;
+}
+
+.action-btn:hover {
+    color: var(--danger, #dc3545);
+    transform: scale(1.1);
+}

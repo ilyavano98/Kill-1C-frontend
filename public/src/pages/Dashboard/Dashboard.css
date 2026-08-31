@@ -1,0 +1,134 @@
+/* ===== ШТОРКА ДЛЯ СТАТИСТИКИ ===== */
+.stats-group {
+    margin-bottom: 1.5rem;
+}
+
+.stats-rest-wrapper {
+    position: relative;
+}
+
+.stats-rest-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease, opacity 0.3s ease;
+    opacity: 0;
+}
+
+.stats-rest-content.expanded {
+    max-height: 2000px;
+    opacity: 1;
+}
+
+.stats-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.4rem 1.2rem;
+    margin: 0.5rem auto 0;
+    background: var(--sidebar-bg, #f0f0f0);
+    border-radius: 30px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.2s;
+    width: fit-content;
+    border: 1px solid var(--glass-border, #ddd);
+    color: var(--text-muted, #555);
+}
+
+.stats-toggle:hover {
+    background: var(--sidebar-hover-bg, #e0e0e0);
+}
+
+.stats-toggle-label {
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.stats-toggle-icon {
+    font-size: 0.7rem;
+    transition: transform 0.3s;
+}
+
+body.dark .stats-toggle {
+    background: var(--sidebar-bg, #2a2a2a);
+    border-color: var(--glass-border, #444);
+    color: var(--text-muted, #aaa);
+}
+
+body.dark .stats-toggle:hover {
+    background: var(--sidebar-hover-bg, #3a3a3a);
+}
+
+/* ===== ШТОРКА ДЛЯ ГРАФИКОВ ===== */
+.charts-rest-wrapper {
+    position: relative;
+    margin-top: 1rem;
+}
+
+.charts-rest-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.5s ease, opacity 0.4s ease;
+    opacity: 0;
+}
+
+.charts-rest-content.expanded {
+    max-height: 3000px;
+    opacity: 1;
+}
+
+.charts-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.4rem 1.2rem;
+    margin: 0.5rem auto 0;
+    background: var(--sidebar-bg, #f0f0f0);
+    border-radius: 30px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.2s;
+    width: fit-content;
+    border: 1px solid var(--glass-border, #ddd);
+    color: var(--text-muted, #555);
+}
+
+.charts-toggle:hover {
+    background: var(--sidebar-hover-bg, #e0e0e0);
+}
+
+.charts-toggle-label {
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.charts-toggle-icon {
+    font-size: 0.7rem;
+    transition: transform 0.3s;
+}
+
+body.dark .charts-toggle {
+    background: var(--sidebar-bg, #2a2a2a);
+    border-color: var(--glass-border, #444);
+    color: var(--text-muted, #aaa);
+}
+
+body.dark .charts-toggle:hover {
+    background: var(--sidebar-hover-bg, #3a3a3a);
+}
+
+/* ===== СТАТИСТИЧЕСКИЕ КАРТОЧКИ ===== */
+.stat-card-small .stat-value {
+    font-size: 1.2rem;
+}
+
+/* ===== АДАПТАЦИЯ ===== */
+@media (max-width: 768px) {
+    .stats-toggle,
+    .charts-toggle {
+        width: 100%;
+        justify-content: center;
+    }
+}

@@ -195,4 +195,77 @@ export const returnEmployeeAsset = (id, data) => api.post(`/inventory/employee-a
 export const createResponsibility = (data) => api.post('/inventory/responsibilities', data);
 export const getResponsibilities = (params) => api.get('/inventory/responsibilities', { params });
 
+// --- Аналитика ---
+export const getAnalytics = (params) => api.get('/analytics', { params });
+export const getServiceEconomics = (serviceId, params) => api.get(`/analytics/services/${serviceId}/economics`, { params });
+
+
+// ---- Контрагенты ----
+export const getCounterparties = (params) => api.get('/counterparties', { params });
+export const createCounterparty = (data) => api.post('/counterparties', data);
+export const updateCounterparty = (id, data) => api.put(`/counterparties/${id}`, data);
+export const deleteCounterparty = (id) => api.delete(`/counterparties/${id}`);
+
+// ---- Адреса ----
+export const getAddresses = (id) => api.get(`/counterparties/${id}/addresses`);
+export const createAddress = (id, data) => api.post(`/counterparties/${id}/addresses`, data);
+export const updateAddress = (id, addressId, data) => api.put(`/counterparties/${id}/addresses/${addressId}`, data);
+export const deleteAddress = (id, addressId) => api.delete(`/counterparties/${id}/addresses/${addressId}`);
+
+// ---- Банковские счета ----
+export const getBankAccounts = (id) => api.get(`/counterparties/${id}/bank-accounts`);
+export const createBankAccount = (id, data) => api.post(`/counterparties/${id}/bank-accounts`, data);
+export const updateBankAccount = (id, accountId, data) => api.put(`/counterparties/${id}/bank-accounts/${accountId}`, data);
+export const deleteBankAccount = (id, accountId) => api.delete(`/counterparties/${id}/bank-accounts/${accountId}`);
+
+// ---- Контакты ----
+export const getContacts = (id) => api.get(`/counterparties/${id}/contacts`);
+export const createContact = (id, data) => api.post(`/counterparties/${id}/contacts`, data);
+export const updateContact = (id, contactId, data) => api.put(`/counterparties/${id}/contacts/${contactId}`, data);
+export const deleteContact = (id, contactId) => api.delete(`/counterparties/${id}/contacts/${contactId}`);
+
+// ---- Договоры ----
+export const getContracts = (id) => api.get(`/counterparties/${id}/contracts`);
+export const createContract = (id, data) => api.post(`/counterparties/${id}/contracts`, data);
+export const updateContract = (id, contractId, data) => api.put(`/counterparties/${id}/contracts/${contractId}`, data);
+export const deleteContract = (id, contractId) => api.delete(`/counterparties/${id}/contracts/${contractId}`);
+
+// ---- ЭДО-профили ----
+export const getEdoProfiles = (id) => api.get(`/counterparties/${id}/edo-profiles`);
+export const createEdoProfile = (id, data) => api.post(`/counterparties/${id}/edo-profiles`, data);
+export const updateEdoProfile = (id, profileId, data) => api.put(`/counterparties/${id}/edo-profiles/${profileId}`, data);
+export const deleteEdoProfile = (id, profileId) => api.delete(`/counterparties/${id}/edo-profiles/${profileId}`);
+
+// ---- Ценообразование ----
+// Виды цен
+export const getPriceTypes = () => api.get('/pricing/types');
+export const createPriceType = (data) => api.post('/pricing/types', data);
+export const updatePriceType = (id, data) => api.put(`/pricing/types/${id}`, data);
+export const deletePriceType = (id) => api.delete(`/pricing/types/${id}`);
+
+// Документы установки цен
+export const getPricingDocuments = (params) => api.get('/pricing/documents', { params });
+export const createPricingDocument = (data) => api.post('/pricing/documents', data);
+export const updatePricingDocument = (id, data) => api.put(`/pricing/documents/${id}`, data);
+export const deletePricingDocument = (id) => api.delete(`/pricing/documents/${id}`);
+export const postPricingDocument = (id) => api.post(`/pricing/documents/${id}/post`);
+export const cancelPricingDocument = (id) => api.post(`/pricing/documents/${id}/cancel`);
+
+// Строки документа (получение)
+export const getPricingDocumentLines = (id) => api.get(`/pricing/documents/${id}/lines`);
+
+// Категории ценообразования
+export const getPricingCategories = () => api.get('/pricing/categories');
+export const createPricingCategory = (data) => api.post('/pricing/categories', data);
+export const updatePricingCategory = (id, data) => api.put(`/pricing/categories/${id}`, data);
+export const deletePricingCategory = (id) => api.delete(`/pricing/categories/${id}`);
+
+// Расчёт цены (quote)
+export const getPriceQuote = (data) => api.post('/pricing/quote', data);
+
+// Прайс-лист
+export const getPriceList = (params) => api.get('/pricing/price-list', { params });
+export const getPriceListCsv = (params) => api.get('/pricing/price-list.csv', { params, responseType: 'text' });
+export const getPriceListPdf = (params) => api.get('/pricing/price-list.pdf', { params, responseType: 'blob' });
+
 export default api;

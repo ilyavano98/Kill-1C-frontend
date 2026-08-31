@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Table, Button, Form } from 'react-bootstrap';
-import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useMediaQuery } from '../../../hooks/useMediaQuery';
+import './DataTable.css';
 
 export const DataTable = ({
                               data = [],
@@ -13,15 +14,20 @@ export const DataTable = ({
                               customFilters = {},
                               isMobile = false,
                               isEditing = false,
+                              clickableColumnKey = null, // если не указан, будет использована первая колонка
                           }) => {
     const [filterColumn, setFilterColumn] = useState('');
     const [filterValues, setFilterValues] = useState({});
     const [currentPage, setCurrentPage] = useState(1);
     const [sortConfig, setSortConfig] = useState([]);
 
+
     const isMobileDevice = useMediaQuery('(max-width: 768px)');
     const effectiveIsMobile = isMobile !== undefined ? isMobile : isMobileDevice;
     const effectiveItemsPerPage = effectiveIsMobile ? 6 : itemsPerPage;
+
+    // Определяем кликабельную колонку: если не передана, берём первую колонку
+    const effectiveClickableKey = clickableColumnKey || (columns.length > 0 ? columns[0].key : null);
 
     const getDisplayValue = (item, col) => {
         if (col.getDisplayValue) return col.getDisplayValue(item);
@@ -212,9 +218,9 @@ export const DataTable = ({
         const indicator = getSortIndicator(col.key);
         return (
             <span style={{ cursor: 'pointer' }}>
-                {col.label}
+        {col.label}
                 {indicator && <span style={{ fontSize: '0.7rem', marginLeft: '4px' }}>{indicator}</span>}
-            </span>
+      </span>
         );
     };
 
@@ -232,23 +238,54 @@ export const DataTable = ({
                         {renderHeader(col)}
                     </th>
                 ))}
-                {(onEdit || onDelete) && <th></th>}
+                {(onEdit || onDelete) && <th className="action-header" />}
             </tr>
             </thead>
             <tbody>
             {currentItems.map(item => (
                 <tr key={item[idField]}>
-                    {columns.map(col => <td key={col.key}>{getDisplayValue(item, col) || '—'}</td>)}
+                    {columns.map(col => {
+                        const displayValue = getDisplayValue(item, col) || '—';
+                        const isClickable = onEdit && effectiveClickableKey && col.key === effectiveClickableKey;
+                        return (
+                            <td key={col.key}>
+                                {isClickable ? (
+                                    <span
+                                        onClick={() => onEdit(item)}
+                                        style={{ cursor: 'pointer', color: 'var(--accent, #2563eb)' }}
+                                        title="Нажмите для редактирования"
+                                    >
+                      {displayValue}
+                    </span>
+                                ) : (
+                                    displayValue
+                                )}
+                            </td>
+                        );
+                    })}
                     {(onEdit || onDelete) && (
-                        <td>
-                            {onEdit && <Button size="sm" variant="warning" onClick={() => onEdit(item)} className="me-1">✏️</Button>}
-                            {onDelete && <Button size="sm" variant="danger" onClick={() => onDelete(item[idField])}>🗑️</Button>}
+                        <td className="action-cell">
+                            {onDelete && (
+                                <Button
+                                    size="sm"
+                                    variant="danger"
+                                    onClick={() => onDelete(item[idField])}
+                                    className="action-btn"
+                                    title="Удалить"
+                                >
+                                    🗑️
+                                </Button>
+                            )}
                         </td>
                     )}
                 </tr>
             ))}
             {currentItems.length === 0 && (
-                <tr><td colSpan={columns.length + (onEdit || onDelete ? 1 : 0)} className="text-center">Нет данных</td></tr>
+                <tr>
+                    <td colSpan={columns.length + (onEdit || onDelete ? 1 : 0)} className="text-center">
+                        Нет данных
+                    </td>
+                </tr>
             )}
             </tbody>
         </Table>
@@ -281,9 +318,9 @@ export const DataTable = ({
             {sortedData.length > 0 && (
                 <div className="pagination-wrapper">
                     <div className="pagination-info">
-                        <span className="pagination-range">
-                            {startIndex + 1}–{Math.min(startIndex + effectiveItemsPerPage, sortedData.length)} из {sortedData.length}
-                        </span>
+            <span className="pagination-range">
+              {startIndex + 1}–{Math.min(startIndex + effectiveItemsPerPage, sortedData.length)} из {sortedData.length}
+            </span>
                     </div>
                     <div className="pagination-controls">
                         <Button
@@ -297,8 +334,8 @@ export const DataTable = ({
                             <span className="d-inline d-sm-none">←</span>
                         </Button>
                         <span className="pagination-page">
-                            Страница {currentPage} из {totalPages}
-                        </span>
+              Страница {currentPage} из {totalPages}
+            </span>
                         <Button
                             variant="outline-secondary"
                             size="sm"

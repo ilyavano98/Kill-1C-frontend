@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { getLoadDashboard } from '../api/api';
 import {Spinner} from "react-bootstrap";
-import {DataTable} from "./components/DataTable";
+import {DataTable} from "./components/DataTable/DataTable";
 
 const LoadDashboard = () => {
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);

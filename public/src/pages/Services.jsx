@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button, Spinner } from 'react-bootstrap';
 import { getServices, createService, updateService, deleteService } from '../api/api';
-import { DataTable } from "./components/DataTable";
+import { DataTable } from "./components/DataTable/DataTable";
 import TableEditor from '../components/TableEditor';
 import EntityModal from './components/EntityModal';
 import { useCrud } from '../hooks/useCrud';

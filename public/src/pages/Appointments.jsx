@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Button, Spinner } from 'react-bootstrap';
 import { getAppointments, getClients, getCars, getServices, getEmployees, getWashBays, createAppointment, updateAppointment, deleteAppointment } from '../api/api';
 import { formatDateTime, toDateTimeLocal } from '../functions/Functions';
-import { DataTable } from "./components/DataTable";
+import { DataTable } from "./components/DataTable/DataTable";
 import { AppointmentModal } from "../modals/AppointmentModal";
 import TableEditor from '../components/TableEditor';
 import { useCrud } from '../hooks/useCrud';

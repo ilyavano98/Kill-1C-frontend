@@ -6,7 +6,7 @@ import Layout from './components/Layout';
 import Landing from './pages/Landing';
 import Login from './pages/Login';
 import Register from './pages/Register';
-import Dashboard from './pages/Dashboard';
+import Dashboard from './pages/Dashboard/Dashboard';
 import Clients from './pages/Clients';
 import Cars from './pages/Cars';
 import Services from './pages/Services';
@@ -31,6 +31,11 @@ import Disposals from "./pages/Disposals/Disposals";
 import Transfers from "./pages/Transfers/Transfers";
 import Inventory from "./pages/Inventory/Inventory";
 import Items from "./pages/Items/Items";
+import Locations from "./pages/Locations/Locations";
+import Units from "./pages/Units/Units";
+import './chartSetup';
+import Counterparties from "./pages/Counterparties/Counterparties";
+import Pricing from "./pages/Pricing/Pricing";
 
 // Создаём store
 const store = configureStore({
@@ -67,7 +72,11 @@ function App() {
                                 <Route path="/washbays" element={<WashBays />} />
                                 <Route path="/load-dashboard" element={<LoadDashboard />} />
                                 <Route path="/disposals" element={<Disposals />} />
+                                <Route path="/warehouses" element={<Locations />} />
+                                <Route path="/counterparties" element={<Counterparties />} />
+                                <Route path="/pricing" element={<Pricing />} />
                                 <Route path="/calendar" element={<CalendarPage />} />
+                                <Route path="/units" element={<Units />} />
                                 <Route path="/settings" element={
                                     <AdminRoute>
                                         <Settings />

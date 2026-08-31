@@ -1,0 +1,18 @@
+.counterparties-page {
+    padding: 0.5rem;
+}
+
+@media (max-width: 768px) {
+    .counterparties-page .d-flex.justify-content-between {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.5rem;
+    }
+    .counterparties-page .d-flex.gap-2 {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .counterparties-page .form-control {
+        width: 100% !important;
+    }
+}

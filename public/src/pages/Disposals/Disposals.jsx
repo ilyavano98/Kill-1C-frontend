@@ -15,7 +15,7 @@ import { useNotification } from '../../components/NotificationProvider';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import DisposalModal from './DisposalModal';
 import { formatDateTime } from '../../functions/Functions';
-import DataTable from "../components/DataTable";
+import DataTable from "../components/DataTable/DataTable";
 
 const Disposals = () => {
     const isMobile = useMediaQuery('(max-width: 768px)');

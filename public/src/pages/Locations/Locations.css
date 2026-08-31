@@ -1,0 +1,17 @@
+.locations-page {
+    padding: 0.5rem;
+}
+
+.locations-page .table-responsive {
+    font-size: 0.9rem;
+}
+
+@media (max-width: 768px) {
+    .locations-page .table-responsive {
+        font-size: 0.8rem;
+    }
+    .locations-page .btn-sm {
+        padding: 0.1rem 0.3rem;
+        font-size: 0.7rem;
+    }
+}
