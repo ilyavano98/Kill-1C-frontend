@@ -1,0 +1,18 @@
+.disposal-reasons-page {
+    padding: 0.5rem;
+}
+
+@media (max-width: 768px) {
+    .disposal-reasons-page .d-flex.justify-content-between {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.5rem;
+    }
+    .disposal-reasons-page .d-flex.gap-2 {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .disposal-reasons-page .form-control {
+        width: 100% !important;
+    }
+}

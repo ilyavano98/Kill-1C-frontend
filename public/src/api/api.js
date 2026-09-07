@@ -268,4 +268,23 @@ export const getPriceList = (params) => api.get('/pricing/price-list', { params 
 export const getPriceListCsv = (params) => api.get('/pricing/price-list.csv', { params, responseType: 'text' });
 export const getPriceListPdf = (params) => api.get('/pricing/price-list.pdf', { params, responseType: 'blob' });
 
+// ============================================================
+//  ЗАКУПКИ (PURCHASING)
+// ============================================================
+
+// ---- Поставщики (совместимый фасад с контрагентами) ----
+export const getSuppliers = (params) => api.get('/purchasing/suppliers', { params });
+export const createSupplier = (data) => api.post('/purchasing/suppliers', data);
+export const updateSupplier = (id, data) => api.put(`/purchasing/suppliers/${id}`, data);
+export const deleteSupplier = (id) => api.delete(`/purchasing/suppliers/${id}`);
+
+// ---- Причины списания (администрирование склада) ----
+export const getDisposalReasons = (params) => api.get('/inventory/administration/disposal-reasons', { params });
+export const createDisposalReason = (data) => api.post('/inventory/administration/disposal-reasons', data);
+export const updateDisposalReason = (id, data) => api.put(`/inventory/administration/disposal-reasons/${id}`, data);
+export const deleteDisposalReason = (id) => api.delete(`/inventory/administration/disposal-reasons/${id}`);
+
+export const attachUnitToItem = (itemId, unitId) => api.post(`/inventory/catalog/items/${itemId}/units`, { unitId });
+export const detachUnitFromItem = (itemId, unitId) => api.delete(`/inventory/catalog/items/${itemId}/units/${unitId}`);
+
 export default api;

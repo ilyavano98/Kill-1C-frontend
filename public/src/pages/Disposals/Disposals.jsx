@@ -9,13 +9,14 @@ import {
     getUnitTypes,
     getCatalogItems,
     getCatalogLots,
+    getDisposalReasons, // <-- добавляем
 } from '../../api/api';
 import { useCrud } from '../../hooks/useCrud';
 import { useNotification } from '../../components/NotificationProvider';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import DisposalModal from './DisposalModal';
 import { formatDateTime } from '../../functions/Functions';
-import DataTable from "../components/DataTable/DataTable";
+import DataTable from '../components/DataTable/DataTable';
 
 const Disposals = () => {
     const isMobile = useMediaQuery('(max-width: 768px)');
@@ -25,20 +26,23 @@ const Disposals = () => {
     const [unitTypes, setUnitTypes] = useState([]);
     const [items, setItems] = useState([]);
     const [lots, setLots] = useState([]);
+    const [reasons, setReasons] = useState([]); // <-- состояние для причин
 
     useEffect(() => {
         const loadDicts = async () => {
             try {
-                const [locationsRes, unitTypesRes, itemsRes, lotsRes] = await Promise.all([
+                const [locationsRes, unitTypesRes, itemsRes, lotsRes, reasonsRes] = await Promise.all([
                     getLocations(),
                     getUnitTypes(),
                     getCatalogItems(),
                     getCatalogLots(),
+                    getDisposalReasons(), // <-- загружаем причины
                 ]);
                 setLocations(Array.isArray(locationsRes) ? locationsRes : locationsRes?.data || []);
                 setUnitTypes(Array.isArray(unitTypesRes) ? unitTypesRes : unitTypesRes?.data || []);
                 setItems(Array.isArray(itemsRes) ? itemsRes : itemsRes?.data || []);
                 setLots(Array.isArray(lotsRes) ? lotsRes : lotsRes?.data || []);
+                setReasons(Array.isArray(reasonsRes) ? reasonsRes : reasonsRes?.data || []);
             } catch (e) {
                 console.error('LOAD DICTS ERROR:', e);
                 addNotification('Ошибка загрузки справочников', 'danger');
@@ -66,14 +70,14 @@ const Disposals = () => {
         deleteItem: deleteDisposal,
         initialForm: {
             locationId: '',
-            reason: '',
+            reasonCode: '',
             comment: '',
             lines: [],
         },
         entityName: 'Списание',
         transformPayload: (data) => ({
             locationId: Number(data.locationId),
-            reason: data.reason || '',
+            reasonCode: data.reasonCode, // <-- передаём ID причины
             comment: data.comment || '',
             lines: data.lines.map(line => ({
                 lotId: Number(line.lotId),
@@ -84,6 +88,7 @@ const Disposals = () => {
         transformItemForEdit: (item) => ({
             ...item,
             lines: item.lines || [],
+            reasonCode: item.reasonCode || '', // <-- если в ответе есть reasonId
         }),
     });
 
@@ -107,7 +112,14 @@ const Disposals = () => {
             label: 'Склад',
             getDisplayValue: (item) => getLocationName(item.locationId),
         },
-        { key: 'reason', label: 'Причина' },
+        {
+            key: 'reasonId',
+            label: 'Причина',
+            getDisplayValue: (item) => {
+                const reason = reasons.find(r => r.id === item.reasonId);
+                return reason?.name || item.reason || '—';
+            },
+        },
         {
             key: 'totalQuantity',
             label: 'Кол-во',
@@ -146,6 +158,7 @@ const Disposals = () => {
                 unitTypes={unitTypes}
                 items={items}
                 lots={lots}
+                reasons={reasons} // <-- передаём причины
                 onSave={handleSave}
                 loading={loading}
             />

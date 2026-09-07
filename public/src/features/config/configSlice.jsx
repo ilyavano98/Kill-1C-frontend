@@ -57,6 +57,7 @@ export const DEFAULT_CONFIG = {
             { id: '/services', label: 'Услуги', icon: 'bi-tools', enabled: true },
             { id: '/employees', label: 'Сотрудники', icon: 'bi-person-badge', enabled: true },
             { id: '/appointments', label: 'Записи', icon: 'bi-calendar-check', enabled: true },
+
             // Группа "Склад"
             { id: 'group-warehouse', label: 'Склад', icon: 'bi-box-seam', enabled: true, group: true },
             { id: '/receipts', label: 'Поступление товаров', icon: 'bi-arrow-down-circle', enabled: true, group: 'Склад' },
@@ -67,8 +68,14 @@ export const DEFAULT_CONFIG = {
             { id: '/counterparties', label: 'Контрагенты', icon: 'bi-building', enabled: true, group: 'Склад' },
             { id: '/warehouses', label: 'Склады', icon: 'bi-warehouse', enabled: true, group: 'Склад' },
             { id: '/units', label: 'Единицы измерения', icon: 'bi-rulers', enabled: true, group: 'Склад' },
-
             { id: '/pricing', label: 'Ценообразование', icon: 'bi-tag', enabled: true, group: 'Склад' },
+            { id: '/disposal-reasons', label: 'Причины списания', icon: 'bi-exclamation-triangle', enabled: true, group: 'Склад' },
+
+            // ========== НОВАЯ ГРУППА "ЗАКУПКИ" ==========
+            // <-- ДОБАВЛЕНО ДЛЯ ЗАКУПОК
+            { id: 'group-purchasing', label: 'Закупки', icon: 'bi-cart', enabled: true, group: true },
+            { id: '/purchasing/suppliers', label: 'Поставщики', icon: 'bi-building', enabled: true, group: 'Закупки' },
+
 
             { id: '/shifts', label: 'Смены', icon: 'bi-clock', enabled: true },
             { id: '/carwashes', label: 'Мойки', icon: 'bi-building', enabled: true },
@@ -159,29 +166,23 @@ const configSlice = createSlice({
         error: null,
     },
     reducers: {
-        // Войти в режим редактирования: копируем config в draft
         startEditing(state) {
             state.isEditing = true;
             state.draftConfig = JSON.parse(JSON.stringify(state.config));
         },
-        // в configSlice.js
         cancelEditing(state) {
             state.isEditing = false;
             state.draftConfig = JSON.parse(JSON.stringify(state.config));
             state.error = null;
         },
-        // Обновить черновик (любое поле)
         updateDraft(state, action) {
-            // action.payload — объект с изменениями (может быть вложенным)
             state.draftConfig = mergeDeep(state.draftConfig, action.payload);
         },
-        // Сброс к дефолту (опционально)
         resetToDefault(state) {
             state.config = DEFAULT_CONFIG;
             state.draftConfig = DEFAULT_CONFIG;
             state.isEditing = false;
         },
-        // Локальное сохранение (без бэка) — для тестирования
         localSave(state) {
             state.config = JSON.parse(JSON.stringify(state.draftConfig));
             state.isEditing = false;
@@ -195,7 +196,6 @@ const configSlice = createSlice({
             .addCase(loadConfig.fulfilled, (state, action) => {
                 state.loading = 'succeeded';
                 state.config = action.payload;
-                console.log(state.config);
                 state.draftConfig = action.payload;
                 state.isEditing = false;
                 state.error = null;
@@ -203,7 +203,6 @@ const configSlice = createSlice({
             .addCase(loadConfig.rejected, (state, action) => {
                 state.loading = 'failed';
                 state.error = action.payload;
-                // оставляем дефолт
             })
             .addCase(saveConfigs.pending, (state) => {
                 state.loading = 'loading';
@@ -218,7 +217,6 @@ const configSlice = createSlice({
             .addCase(saveConfigs.rejected, (state, action) => {
                 state.loading = 'failed';
                 state.error = action.payload;
-                // draft остаётся, чтобы пользователь мог поправить и сохранить снова
             });
     },
 });

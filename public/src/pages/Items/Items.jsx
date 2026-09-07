@@ -7,6 +7,7 @@ import {
     deleteCatalogItem,
     getCategories,
     getUnits,
+    createUnit, // <-- добавляем
 } from '../../api/api';
 import { useCrud } from '../../hooks/useCrud';
 import { useNotification } from '../../components/NotificationProvider';
@@ -43,6 +44,21 @@ const Items = () => {
         loadDicts();
     }, [addNotification]);
 
+    // Хук для создания новой единицы (будет передан в модалку)
+    const handleCreateUnit = async (unitData) => {
+        try {
+            const response = await createUnit(unitData);
+            const newUnit = response.data || response;
+            // Обновляем список единиц
+            setAllUnits(prev => [...prev, newUnit]);
+            return newUnit;
+        } catch (error) {
+            console.error('CREATE UNIT ERROR:', error);
+            addNotification('Ошибка создания единицы измерения', 'danger');
+            throw error;
+        }
+    };
+
     // useCrud для загрузки, удаления, редактирования (без сохранения)
     const {
         items: rawItems,
@@ -75,14 +91,14 @@ const Items = () => {
             comment: '',
             isMarked: false,
             itemType: 'PRODUCT',
-            units: [],
+            units: [], // массив ID единиц
         },
         entityName: 'Товар',
         transformItemForEdit: (item) => ({
             ...item,
-            units: item.units || [],
+            units: item.unitIds || [], // преобразуем unitIds в массив ID
             price: item.lastPurchasePrice || '',
-            categoryId: item.category?.id || '', // извлекаем ID категории из объекта
+            categoryId: item.category?.id || '',
         }),
     });
 
@@ -113,30 +129,14 @@ const Items = () => {
                 isMarked: payload.isMarked || false,
                 itemType: payload.itemType || 'PRODUCT',
                 active: true,
+                unitIds: payload.units || [], // <-- отправляем ID единиц
             };
-            let itemId;
             if (editing) {
                 await updateCatalogItem(editing.id, itemPayload);
-                itemId = editing.id;
                 addNotification('Товар обновлён', 'success');
             } else {
-                const response = await createCatalogItem(itemPayload);
-                itemId = response.id;
+                await createCatalogItem(itemPayload);
                 addNotification('Товар создан', 'success');
-            }
-            // Обработка единиц измерения (упрощённо – только добавление новых)
-            if (payload.units && payload.units.length > 0) {
-                for (const unit of payload.units) {
-                    if (unit.id) continue;
-                    await createUnit(itemId, {
-                        typeId: null,
-                        name: unit.name,
-                        multiplier: Number(unit.multiplier) || 1,
-                        baseUnit: unit.baseUnit || false,
-                        forSale: unit.forSale || false,
-                        forWriteOff: unit.forWriteOff || false,
-                    });
-                }
             }
             setShow(false);
             setEditing(null);
@@ -182,9 +182,15 @@ const Items = () => {
         };
         return map[type] || type || '—';
     };
-    const getBaseUnitName = (item) => {
-        const unit = item.units?.find(u => u.baseUnit);
-        return unit?.name || '—';
+
+    // Функция для получения названий единиц (отображаются через запятую)
+    const getUnitNames = (unitIds) => {
+        if (!unitIds || unitIds.length === 0) return '—';
+        const names = unitIds
+            .map(id => allUnits.find(u => u.id === id)?.name)
+            .filter(Boolean)
+            .join(', ');
+        return names || '—';
     };
 
     const columns = [
@@ -207,9 +213,9 @@ const Items = () => {
             format: (val) => val?.toFixed(2) || '0.00',
         },
         {
-            key: 'units',
-            label: 'Единица измерения',
-            getDisplayValue: (item) => getBaseUnitName(item),
+            key: 'unitIds', // <-- теперь показываем все единицы
+            label: 'Единицы измерения',
+            getDisplayValue: (item) => getUnitNames(item.unitIds),
         },
         { key: 'barcode', label: 'Штрихкод' },
         {

@@ -3,7 +3,7 @@
  * Отображает KPI, графики, экономику услуг, предупреждения и последние записи.
  * Использует useAnalytics для загрузки данных, useConfig для сохранения видимости блоков.
  */
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Row, Col, Card, Spinner, Button, Form, Table } from 'react-bootstrap';
 import { getRecentAppointments, getClients, getServices } from '../../api/api';
 import { formatDateTime } from '../../functions/Functions';
@@ -13,7 +13,7 @@ import { useAnalytics } from '../../hooks/useAnalytics';
 import ChartCard from '../../components/ChartCard';
 import InteractiveChart from '../../components/InteractiveChart';
 import { prepareBarChart, prepareLineChart, prepareDoughnut } from '../../utils/chartHelpers';
-import { StatsGroup } from './StatsGroup'; // вынесенный компонент (см. ниже)
+import { StatsGroup } from './StatsGroup';
 import './Dashboard.css';
 
 /** Вспомогательная функция для отображения статуса записи */
@@ -33,8 +33,10 @@ const Dashboard = () => {
     const { addNotification } = useNotification();
     const { config, setDraftValue, saveConfig } = useConfig();
     const [showAllCharts, setShowAllCharts] = useState(false);
-    // Хук для загрузки аналитики с параметрами фильтрации
+
+    // Хук для загрузки аналитики с параметрами фильтрации (уже с debounce)
     const { data: analytics, loading: analyticsLoading, filters, updateFilters, reload } = useAnalytics();
+
     // Состояния для последних записей и справочников
     const [recent, setRecent] = useState([]);
     const [clients, setClients] = useState([]);
@@ -43,7 +45,7 @@ const Dashboard = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 5;
 
-    // Загрузка последних записей, клиентов и услуг
+    // Загрузка последних записей, клиентов и услуг (один раз при монтировании)
     useEffect(() => {
         const loadAux = async () => {
             try {
@@ -65,30 +67,31 @@ const Dashboard = () => {
         loadAux();
     }, [addNotification]);
 
-    // Функции для получения имени клиента и услуги по ID
-    const getClientName = (id) => clients.find((c) => c.id === id)?.name || id || '—';
-    const getServiceName = (id) => services.find((s) => s.id === id)?.name || id || '—';
+    // Функции для получения имени клиента и услуги по ID (мемоизированы)
+    const getClientName = useCallback((id) => clients.find((c) => c.id === id)?.name || id || '—', [clients]);
+    const getServiceName = useCallback((id) => services.find((s) => s.id === id)?.name || id || '—', [services]);
 
-    // Пагинация для последних записей
-    const totalPages = Math.ceil(recent.length / itemsPerPage);
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    const currentRecent = recent.slice(startIndex, startIndex + itemsPerPage);
+    // Пагинация (мемоизированы вычисления)
+    const totalPages = useMemo(() => Math.ceil(recent.length / itemsPerPage), [recent]);
+    const startIndex = useMemo(() => (currentPage - 1) * itemsPerPage, [currentPage]);
+    const currentRecent = useMemo(() => recent.slice(startIndex, startIndex + itemsPerPage), [recent, startIndex]);
 
-    const goToPrevPage = () => setCurrentPage((p) => Math.max(1, p - 1));
-    const goToNextPage = () => setCurrentPage((p) => Math.min(totalPages, p + 1));
-    const goToPage = (page) => {
+    // Мемоизация навигации по страницам
+    const goToPrevPage = useCallback(() => setCurrentPage((p) => Math.max(1, p - 1)), []);
+    const goToNextPage = useCallback(() => setCurrentPage((p) => Math.min(totalPages, p + 1)), [totalPages]);
+    const goToPage = useCallback((page) => {
         let p = Number(page);
         if (isNaN(p)) p = 1;
         setCurrentPage(Math.min(Math.max(1, p), totalPages));
-    };
+    }, [totalPages]);
 
-    // Извлечение данных из аналитики
-    const summary = analytics?.summary || {};
-    const comparison = analytics?.comparison || {};
-    const dashboardVisibility = config?.preferences?.dashboard?.visibility || {};
+    // Извлечение данных из аналитики (мемоизировано)
+    const summary = useMemo(() => analytics?.summary || {}, [analytics]);
+    const comparison = useMemo(() => analytics?.comparison || {}, [analytics]);
+    const dashboardVisibility = useMemo(() => config?.preferences?.dashboard?.visibility || {}, [config]);
 
-    // Группы статистических карточек (финансы, посещения)
-    const statsGroups = [
+    // Группы статистических карточек (мемоизированы)
+    const statsGroups = useMemo(() => [
         {
             id: 'revenue',
             title: 'Финансы',
@@ -113,17 +116,25 @@ const Dashboard = () => {
                 { label: 'Неявки', value: summary.noShows || 0, change: summary.noShowRatePercent },
                 { label: 'Повторные', value: summary.repeatVisits || 0 },
                 { label: 'Новые клиенты', value: summary.newClients || 0 },
+                // Дополнительные KPI из документации
+                { label: 'Возвращающиеся клиенты', value: summary.returningClients || 0 },
+                { label: 'Средняя фактическая длительность, мин', value: summary.averageActualDurationMinutes?.toFixed(1) || 0 },
+                { label: 'Отклонение длительности, мин', value: summary.averageDurationDeviationMinutes?.toFixed(1) || 0 },
             ],
         },
-    ];
+    ], [summary, comparison, dashboardVisibility]);
 
-    // Функция переключения видимости блока (сохраняется в конфиг)
-    const toggleBlock = (groupId, visible) => {
+    // Функция переключения видимости блока (мемоизирована)
+    const toggleBlock = useCallback((groupId, visible) => {
         const newVisibility = { ...dashboardVisibility, [groupId]: visible };
         setDraftValue('preferences.dashboard.visibility', newVisibility);
         saveConfig();
-    };
+    }, [dashboardVisibility, setDraftValue, saveConfig]);
 
+    // Переключение показа всех графиков
+    const toggleCharts = useCallback(() => setShowAllCharts((prev) => !prev), []);
+
+    // Если данные загружаются – показываем спиннер
     if (analyticsLoading || loadingRecent) {
         return (
             <div className="text-center my-5">
@@ -132,7 +143,7 @@ const Dashboard = () => {
             </div>
         );
     }
-    const toggleCharts = () => setShowAllCharts(!showAllCharts);
+
     return (
         <>
             {/* Панель фильтров – изменяет параметры запроса аналитики */}
@@ -346,7 +357,7 @@ const Dashboard = () => {
                                     </Col>
                                 </Row>
                             </div>
-                            <div className="charts-toggle" onClick={() => setShowAllCharts(!showAllCharts)}>
+                            <div className="charts-toggle" onClick={toggleCharts}>
                                 <span className="charts-toggle-label">{showAllCharts ? 'Свернуть' : 'Развернуть все'}</span>
                                 <span className="charts-toggle-icon">{showAllCharts ? '▲' : '▼'}</span>
                             </div>
@@ -361,103 +372,6 @@ const Dashboard = () => {
                     </Card>
                 )}
             </div>
-
-
-
-            {/* Таблица последних записей с пагинацией */}
-            {/*<div className="dashboard-recent">*/}
-            {/*    <h3 className="dashboard-recent-title">Последние записи</h3>*/}
-            {/*    <div className="dashboard-recent-table">*/}
-            {/*        <table className="table table-sm">*/}
-            {/*            <thead>*/}
-            {/*            <tr>*/}
-            {/*                <th>Время</th>*/}
-            {/*                <th>Клиент</th>*/}
-            {/*                <th>Услуга</th>*/}
-            {/*                <th>Статус</th>*/}
-            {/*                <th>Сумма</th>*/}
-            {/*            </tr>*/}
-            {/*            </thead>*/}
-            {/*            <tbody>*/}
-            {/*            {currentRecent.map((a) => (*/}
-            {/*                <tr key={a.id}>*/}
-            {/*                    <td>{formatDateTime(a.dateTime)}</td>*/}
-            {/*                    <td>{getClientName(a.clientId)}</td>*/}
-            {/*                    <td>{getServiceName(a.serviceId)}</td>*/}
-            {/*                    <td>*/}
-            {/*        <span*/}
-            {/*            className={`badge bg-${*/}
-            {/*                a.status === 'pending'*/}
-            {/*                    ? 'secondary'*/}
-            {/*                    : a.status === 'confirmed'*/}
-            {/*                        ? 'primary'*/}
-            {/*                        : a.status === 'arrived'*/}
-            {/*                            ? 'warning'*/}
-            {/*                            : a.status === 'in_wash'*/}
-            {/*                                ? 'info'*/}
-            {/*                                : a.status === 'completed'*/}
-            {/*                                    ? 'success'*/}
-            {/*                                    : 'danger'*/}
-            {/*            }`}*/}
-            {/*        >*/}
-            {/*          {getStatusText(a.status)}*/}
-            {/*        </span>*/}
-            {/*                    </td>*/}
-            {/*                    <td>{a.price || 0} ₽</td>*/}
-            {/*                </tr>*/}
-            {/*            ))}*/}
-            {/*            {currentRecent.length === 0 && (*/}
-            {/*                <tr>*/}
-            {/*                    <td colSpan="5" className="text-center">*/}
-            {/*                        Нет данных*/}
-            {/*                    </td>*/}
-            {/*                </tr>*/}
-            {/*            )}*/}
-            {/*            </tbody>*/}
-            {/*        </table>*/}
-            {/*    </div>*/}
-            {/*    {recent.length > itemsPerPage && (*/}
-            {/*        <div className="pagination-wrapper">*/}
-            {/*            <div className="pagination-info">*/}
-            {/*                Показано {startIndex + 1}–{Math.min(startIndex + itemsPerPage, recent.length)} из {recent.length}{' '}*/}
-            {/*                записей*/}
-            {/*            </div>*/}
-            {/*            <div className="pagination-controls">*/}
-            {/*                <Button*/}
-            {/*                    variant="outline-secondary"*/}
-            {/*                    size="sm"*/}
-            {/*                    onClick={goToPrevPage}*/}
-            {/*                    disabled={currentPage === 1}*/}
-            {/*                    className="pagination-btn"*/}
-            {/*                >*/}
-            {/*                    <span className="d-none d-sm-inline">Назад</span>*/}
-            {/*                    <span className="d-inline d-sm-none">←</span>*/}
-            {/*                </Button>*/}
-            {/*                <span className="pagination-page">*/}
-            {/*    Страница {currentPage} из {totalPages}*/}
-            {/*  </span>*/}
-            {/*                <Button*/}
-            {/*                    variant="outline-secondary"*/}
-            {/*                    size="sm"*/}
-            {/*                    onClick={goToNextPage}*/}
-            {/*                    disabled={currentPage === totalPages}*/}
-            {/*                    className="pagination-btn"*/}
-            {/*                >*/}
-            {/*                    <span className="d-none d-sm-inline">Вперед</span>*/}
-            {/*                    <span className="d-inline d-sm-none">→</span>*/}
-            {/*                </Button>*/}
-            {/*                <Form.Control*/}
-            {/*                    type="number"*/}
-            {/*                    min={1}*/}
-            {/*                    max={totalPages}*/}
-            {/*                    value={currentPage}*/}
-            {/*                    onChange={(e) => goToPage(e.target.value)}*/}
-            {/*                    className="pagination-input"*/}
-            {/*                />*/}
-            {/*            </div>*/}
-            {/*        </div>*/}
-            {/*    )}*/}
-            {/*</div>*/}
 
             {/* Интерактивный конструктор графиков */}
             <Row className="mt-4">

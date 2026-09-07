@@ -1,8 +1,57 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, memo, useCallback } from 'react';
 import { Table, Button, Form } from 'react-bootstrap';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import './DataTable.css';
 
+// --- Мемоизированный компонент строки ---
+const TableRow = memo(({ item, columns, idField, onEdit, onDelete, effectiveClickableKey }) => {
+    const getDisplayValue = useCallback((item, col) => {
+        if (col.getDisplayValue) return col.getDisplayValue(item);
+        const raw = item[col.key];
+        return col.format ? col.format(raw) : raw;
+    }, []);
+
+    return (
+        <tr key={item[idField]}>
+            {columns.map(col => {
+                const displayValue = getDisplayValue(item, col) || '—';
+                const isClickable = onEdit && effectiveClickableKey && col.key === effectiveClickableKey;
+                return (
+                    <td key={col.key}>
+                        {isClickable ? (
+                            <span
+                                onClick={() => onEdit(item)}
+                                style={{ cursor: 'pointer', color: 'var(--accent, #2563eb)' }}
+                                title="Нажмите для редактирования"
+                            >
+                {displayValue}
+              </span>
+                        ) : (
+                            displayValue
+                        )}
+                    </td>
+                );
+            })}
+            {(onEdit || onDelete) && (
+                <td className="action-cell">
+                    {onDelete && (
+                        <Button
+                            size="sm"
+                            variant="danger"
+                            onClick={() => onDelete(item[idField])}
+                            className="action-btn"
+                            title="Удалить"
+                        >
+                            🗑️
+                        </Button>
+                    )}
+                </td>
+            )}
+        </tr>
+    );
+});
+
+// --- Основной компонент DataTable ---
 export const DataTable = ({
                               data = [],
                               columns = [],
@@ -14,97 +63,96 @@ export const DataTable = ({
                               customFilters = {},
                               isMobile = false,
                               isEditing = false,
-                              clickableColumnKey = null, // если не указан, будет использована первая колонка
+                              clickableColumnKey = null,
                           }) => {
     const [filterColumn, setFilterColumn] = useState('');
     const [filterValues, setFilterValues] = useState({});
     const [currentPage, setCurrentPage] = useState(1);
     const [sortConfig, setSortConfig] = useState([]);
 
-
     const isMobileDevice = useMediaQuery('(max-width: 768px)');
     const effectiveIsMobile = isMobile !== undefined ? isMobile : isMobileDevice;
     const effectiveItemsPerPage = effectiveIsMobile ? 6 : itemsPerPage;
 
-    // Определяем кликабельную колонку: если не передана, берём первую колонку
-    const effectiveClickableKey = clickableColumnKey || (columns.length > 0 ? columns[0].key : null);
+    const effectiveClickableKey = useMemo(() => {
+        return clickableColumnKey || (columns.length > 0 ? columns[0].key : null);
+    }, [clickableColumnKey, columns]);
 
-    const getDisplayValue = (item, col) => {
+    // Мемоизируем базовые функции
+    const getDisplayValue = useCallback((item, col) => {
         if (col.getDisplayValue) return col.getDisplayValue(item);
         const raw = item[col.key];
         return col.format ? col.format(raw) : raw;
-    };
+    }, []);
 
-    // Фильтрация
-    const filteredData = data.filter(item => {
-        for (const [key, value] of Object.entries(customFilters)) {
-            if (value && value !== '' && item[key] !== value) return false;
-        }
-        if (!filterColumn) return true;
-        const filterVal = filterValues[filterColumn];
-        if (!filterVal || filterVal === '') return true;
-        const col = columns.find(c => c.key === filterColumn);
-        if (!col) return true;
-        const displayValue = String(getDisplayValue(item, col)).toLowerCase();
-        const search = String(filterVal).toLowerCase();
+    // Фильтрация и сортировка — вынесены в useMemo
+    const processedData = useMemo(() => {
+        let result = [...data];
 
-        if (col.filterType === 'date') {
-            const { from, to } = filterVal;
-            if (!from && !to) return true;
-            const itemDate = new Date(item[filterColumn]);
-            if (from && itemDate < new Date(from)) return false;
-            if (to && itemDate > new Date(to)) return false;
-            return true;
-        }
-        if (col.filterType === 'number') {
-            const num = Number(item[filterColumn]);
-            if (filterVal.min !== undefined && filterVal.min !== '' && num < Number(filterVal.min)) return false;
-            if (filterVal.max !== undefined && filterVal.max !== '' && num > Number(filterVal.max)) return false;
-            return true;
-        }
-        if (col.filterType === 'select') {
-            return displayValue === search;
-        }
-        return displayValue.includes(search);
-    });
-
-    // Сортировка
-    const compareValues = (a, b, key, direction) => {
-        const valA = a[key];
-        const valB = b[key];
-        if (valA == null && valB == null) return 0;
-        if (valA == null) return direction === 'asc' ? -1 : 1;
-        if (valB == null) return direction === 'asc' ? 1 : -1;
-        if (typeof valA === 'number' && typeof valB === 'number') {
-            return direction === 'asc' ? valA - valB : valB - valA;
-        }
-        const strA = String(valA).toLowerCase();
-        const strB = String(valB).toLowerCase();
-        if (strA < strB) return direction === 'asc' ? -1 : 1;
-        if (strA > strB) return direction === 'asc' ? 1 : -1;
-        return 0;
-    };
-
-    const sortedData = [...filteredData];
-    if (sortConfig.length > 0) {
-        sortedData.sort((a, b) => {
-            for (const { key, direction } of sortConfig) {
-                const result = compareValues(a, b, key, direction);
-                if (result !== 0) return result;
+        // Фильтрация
+        result = result.filter(item => {
+            for (const [key, value] of Object.entries(customFilters)) {
+                if (value && value !== '' && item[key] !== value) return false;
             }
-            return 0;
+            if (!filterColumn) return true;
+            const filterVal = filterValues[filterColumn];
+            if (!filterVal || filterVal === '') return true;
+            const col = columns.find(c => c.key === filterColumn);
+            if (!col) return true;
+            const displayValue = String(getDisplayValue(item, col)).toLowerCase();
+            const search = String(filterVal).toLowerCase();
+
+            if (col.filterType === 'date') {
+                const { from, to } = filterVal;
+                if (!from && !to) return true;
+                const itemDate = new Date(item[filterColumn]);
+                if (from && itemDate < new Date(from)) return false;
+                if (to && itemDate > new Date(to)) return false;
+                return true;
+            }
+            if (col.filterType === 'number') {
+                const num = Number(item[filterColumn]);
+                if (filterVal.min !== undefined && filterVal.min !== '' && num < Number(filterVal.min)) return false;
+                if (filterVal.max !== undefined && filterVal.max !== '' && num > Number(filterVal.max)) return false;
+                return true;
+            }
+            if (col.filterType === 'select') {
+                return displayValue === search;
+            }
+            return displayValue.includes(search);
         });
-    }
+
+        // Сортировка
+        if (sortConfig.length > 0) {
+            result.sort((a, b) => {
+                for (const { key, direction } of sortConfig) {
+                    const valA = a[key];
+                    const valB = b[key];
+                    if (valA == null && valB == null) return 0;
+                    if (valA == null) return direction === 'asc' ? -1 : 1;
+                    if (valB == null) return direction === 'asc' ? 1 : -1;
+                    if (typeof valA === 'number' && typeof valB === 'number') {
+                        return direction === 'asc' ? valA - valB : valB - valA;
+                    }
+                    const strA = String(valA).toLowerCase();
+                    const strB = String(valB).toLowerCase();
+                    if (strA < strB) return direction === 'asc' ? -1 : 1;
+                    if (strA > strB) return direction === 'asc' ? 1 : -1;
+                    return 0;
+                }
+                return 0;
+            });
+        }
+
+        return result;
+    }, [data, customFilters, filterColumn, filterValues, columns, sortConfig, getDisplayValue]);
 
     // Пагинация
-    const totalPages = Math.ceil(sortedData.length / effectiveItemsPerPage);
+    const totalPages = Math.ceil(processedData.length / effectiveItemsPerPage);
     const startIndex = (currentPage - 1) * effectiveItemsPerPage;
-    const currentItems = sortedData.slice(startIndex, startIndex + effectiveItemsPerPage);
-
-    //todo Вернуть когда решу проблему использования customFilters
-    /*useEffect(() => {
-        setCurrentPage(1);
-    }, [filterColumn, filterValues, customFilters, sortConfig]);*/
+    const currentItems = useMemo(() => {
+        return processedData.slice(startIndex, startIndex + effectiveItemsPerPage);
+    }, [processedData, startIndex, effectiveItemsPerPage]);
 
     useEffect(() => {
         setCurrentPage(1);
@@ -118,24 +166,26 @@ export const DataTable = ({
         }
     }, [data.length]);
 
-    const goToPrevPage = () => setCurrentPage(p => Math.max(1, p - 1));
-    const goToNextPage = () => setCurrentPage(p => Math.min(totalPages, p + 1));
-    const goToPage = (page) => {
+    // Обработчики навигации (мемоизированы)
+    const goToPrevPage = useCallback(() => setCurrentPage(p => Math.max(1, p - 1)), []);
+    const goToNextPage = useCallback(() => setCurrentPage(p => Math.min(totalPages, p + 1)), [totalPages]);
+    const goToPage = useCallback((page) => {
         let p = Number(page);
         if (isNaN(p)) p = 1;
         setCurrentPage(Math.min(Math.max(1, p), totalPages));
-    };
+    }, [totalPages]);
 
-    const resetFilter = () => {
+    const resetFilter = useCallback(() => {
         setFilterColumn('');
         setFilterValues({});
-    };
+    }, []);
 
-    const handleFilterChange = (value) => {
+    const handleFilterChange = useCallback((value) => {
         setFilterValues(prev => ({ ...prev, [filterColumn]: value }));
-    };
+    }, [filterColumn]);
 
-    const renderFilterInputs = () => {
+    // Рендер фильтров
+    const renderFilterInputs = useMemo(() => {
         if (!filterColumn) return null;
         const col = columns.find(c => c.key === filterColumn);
         if (!col) return null;
@@ -168,14 +218,13 @@ export const DataTable = ({
             default:
                 return <Form.Control type="text" placeholder="Поиск..." value={value || ''} onChange={e => handleFilterChange(e.target.value)} />;
         }
-    };
+    }, [filterColumn, filterValues, columns, handleFilterChange]);
 
-    const filterableColumns = columns.filter(col => col.filterType);
+    const filterableColumns = useMemo(() => columns.filter(col => col.filterType), [columns]);
 
-    // Обработчик сортировки – отключается в режиме редактирования
-    const handleSort = (key, e) => {
+    // Обработчик сортировки
+    const handleSort = useCallback((key, e) => {
         if (isEditing) return;
-
         const ctrlPressed = e.ctrlKey || e.metaKey;
 
         if (ctrlPressed) {
@@ -200,21 +249,16 @@ export const DataTable = ({
                 setSortConfig([{ key, direction: 'asc' }]);
             }
         }
-    };
+    }, [sortConfig, isEditing]);
 
-    const getSortIndicator = (key) => {
+    const getSortIndicator = useCallback((key) => {
         const entry = sortConfig.find(item => item.key === key);
         if (!entry) return null;
         return entry.direction === 'asc' ? ' ▲' : ' ▼';
-    };
+    }, [sortConfig]);
 
-    // Рендер заголовка
-    const renderHeader = (col) => {
-        if (isEditing) {
-            // В режиме редактирования заголовок уже содержит крестик и стрелки (переданы из TableEditor)
-            return col.header || col.label;
-        }
-        // Обычный режим – добавляем индикатор сортировки
+    const renderHeader = useCallback((col) => {
+        if (isEditing) return col.header || col.label;
         const indicator = getSortIndicator(col.key);
         return (
             <span style={{ cursor: 'pointer' }}>
@@ -222,74 +266,7 @@ export const DataTable = ({
                 {indicator && <span style={{ fontSize: '0.7rem', marginLeft: '4px' }}>{indicator}</span>}
       </span>
         );
-    };
-
-    // Таблица
-    const tableContent = (
-        <Table striped bordered hover responsive>
-            <thead>
-            <tr>
-                {columns.map(col => (
-                    <th
-                        key={col.key}
-                        onClick={(e) => handleSort(col.key, e)}
-                        style={{ cursor: isEditing ? 'default' : 'pointer' }}
-                    >
-                        {renderHeader(col)}
-                    </th>
-                ))}
-                {(onEdit || onDelete) && <th className="action-header" />}
-            </tr>
-            </thead>
-            <tbody>
-            {currentItems.map(item => (
-                <tr key={item[idField]}>
-                    {columns.map(col => {
-                        const displayValue = getDisplayValue(item, col) || '—';
-                        const isClickable = onEdit && effectiveClickableKey && col.key === effectiveClickableKey;
-                        return (
-                            <td key={col.key}>
-                                {isClickable ? (
-                                    <span
-                                        onClick={() => onEdit(item)}
-                                        style={{ cursor: 'pointer', color: 'var(--accent, #2563eb)' }}
-                                        title="Нажмите для редактирования"
-                                    >
-                      {displayValue}
-                    </span>
-                                ) : (
-                                    displayValue
-                                )}
-                            </td>
-                        );
-                    })}
-                    {(onEdit || onDelete) && (
-                        <td className="action-cell">
-                            {onDelete && (
-                                <Button
-                                    size="sm"
-                                    variant="danger"
-                                    onClick={() => onDelete(item[idField])}
-                                    className="action-btn"
-                                    title="Удалить"
-                                >
-                                    🗑️
-                                </Button>
-                            )}
-                        </td>
-                    )}
-                </tr>
-            ))}
-            {currentItems.length === 0 && (
-                <tr>
-                    <td colSpan={columns.length + (onEdit || onDelete ? 1 : 0)} className="text-center">
-                        Нет данных
-                    </td>
-                </tr>
-            )}
-            </tbody>
-        </Table>
-    );
+    }, [isEditing, getSortIndicator]);
 
     return (
         <>
@@ -304,7 +281,7 @@ export const DataTable = ({
                             </Form.Select>
                         </div>
                         {filterColumn && (
-                            <div style={{ flex: 1, minWidth: '250px' }}>{renderFilterInputs()}</div>
+                            <div style={{ flex: 1, minWidth: '250px' }}>{renderFilterInputs}</div>
                         )}
                         {filterColumn && (
                             <Button variant="outline-secondary" onClick={resetFilter}>Сбросить фильтр</Button>
@@ -313,13 +290,48 @@ export const DataTable = ({
                 )}
             </div>
 
-            {tableContent}
+            <Table striped bordered hover responsive>
+                <thead>
+                <tr>
+                    {columns.map(col => (
+                        <th
+                            key={col.key}
+                            onClick={(e) => handleSort(col.key, e)}
+                            style={{ cursor: isEditing ? 'default' : 'pointer' }}
+                        >
+                            {renderHeader(col)}
+                        </th>
+                    ))}
+                    {(onEdit || onDelete) && <th className="action-header" />}
+                </tr>
+                </thead>
+                <tbody>
+                {currentItems.map(item => (
+                    <TableRow
+                        key={item[idField]}
+                        item={item}
+                        columns={columns}
+                        idField={idField}
+                        onEdit={onEdit}
+                        onDelete={onDelete}
+                        effectiveClickableKey={effectiveClickableKey}
+                    />
+                ))}
+                {currentItems.length === 0 && (
+                    <tr>
+                        <td colSpan={columns.length + (onEdit || onDelete ? 1 : 0)} className="text-center">
+                            Нет данных
+                        </td>
+                    </tr>
+                )}
+                </tbody>
+            </Table>
 
-            {sortedData.length > 0 && (
+            {processedData.length > 0 && (
                 <div className="pagination-wrapper">
                     <div className="pagination-info">
             <span className="pagination-range">
-              {startIndex + 1}–{Math.min(startIndex + effectiveItemsPerPage, sortedData.length)} из {sortedData.length}
+              {startIndex + 1}–{Math.min(startIndex + effectiveItemsPerPage, processedData.length)} из {processedData.length}
             </span>
                     </div>
                     <div className="pagination-controls">

@@ -17,7 +17,7 @@ import {
     verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { useConfig } from '../hooks/useConfig';
+import { useConfig } from '../../hooks/useConfig';
 
 // Доступные иконки
 const AVAILABLE_ICONS = [

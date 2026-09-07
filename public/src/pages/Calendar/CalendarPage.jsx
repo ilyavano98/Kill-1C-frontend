@@ -9,11 +9,11 @@ import {
     getWashBays,
     createAppointment,
     updateAppointment,
-} from '../api/api';
-import { getDateObject, formatDateTime } from '../functions/Functions';
-import { AppointmentModal } from '../modals/AppointmentModal';
-import { useNotification } from '../components/NotificationProvider';
-import { useMediaQuery } from '../hooks/useMediaQuery';
+} from '../../api/api';
+import { getDateObject, formatDateTime } from '../../functions/Functions';
+import { AppointmentModal } from '../../modals/AppointmentModal';
+import { useNotification } from '../../components/NotificationProvider';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import {
     DndContext,
     closestCenter,

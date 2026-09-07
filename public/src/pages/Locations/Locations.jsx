@@ -60,6 +60,7 @@ const Locations = () => {
     const treeData = useMemo(() => buildTree(null), [locations]);
 
     const handleSave = async (payload) => {
+        console.log(payload);
         if (!payload) {
             addNotification('Ошибка: данные формы не переданы', 'danger');
             return;

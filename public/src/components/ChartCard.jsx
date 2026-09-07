@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { Card } from 'react-bootstrap';
 import { Line, Bar, Doughnut, Scatter } from 'react-chartjs-2';
 
@@ -12,10 +12,11 @@ const ChartCard = ({ title, data, type = 'bar', height = 220, yAxisLabel = '', o
         );
     }
 
-    // Базовые опции с русской подписью оси Y
+    // Базовые опции с отключённой анимацией и русской подписью оси Y
     const defaultOptions = {
         responsive: true,
         maintainAspectRatio: false,
+        animation: false, // <-- отключаем анимацию для производительности
         plugins: { legend: { display: false } },
         scales: type !== 'doughnut' ? {
             y: {
@@ -41,6 +42,7 @@ const ChartCard = ({ title, data, type = 'bar', height = 220, yAxisLabel = '', o
                         options={{
                             responsive: true,
                             maintainAspectRatio: false,
+                            animation: false, // <-- и здесь
                             plugins: { legend: { position: 'bottom' } },
                             ...options,
                         }}
@@ -61,4 +63,5 @@ const ChartCard = ({ title, data, type = 'bar', height = 220, yAxisLabel = '', o
     );
 };
 
-export default ChartCard;
+// Обёртываем в memo, чтобы предотвратить перерисовку при неизменных пропсах
+export default memo(ChartCard);

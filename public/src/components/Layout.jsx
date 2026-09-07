@@ -1,4 +1,4 @@
-import React, {useState, useEffect, useRef, useMemo} from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -12,12 +12,12 @@ import {
 } from '../api/api';
 import { AppointmentModal } from '../modals/AppointmentModal';
 import { Alert } from 'react-bootstrap';
-import Sidebar from '../components/Sidebar';
+import Sidebar from './Sidebar/Sidebar';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import HamburgerIcon from '../components/icons/HamburgerIcon';
 import SearchIcon from '../components/icons/SearchIcon';
 import CloseIcon from '../components/icons/CloseIcon';
-import {useConfig} from "../hooks/useConfig";
+import { useConfig } from "../hooks/useConfig";
 
 const Layout = () => {
   const [query, setQuery] = useState('');
@@ -66,8 +66,8 @@ const Layout = () => {
   const [notification, setNotification] = useState({ show: false, message: '', variant: 'success' });
 
   // Загрузка данных
-  const load = async () => {
-    setLoading(true); // можно добавить, чтобы показывать индикатор, но не обязательно
+  const load = useCallback(async () => {
+    setLoading(true);
     try {
       const [clientsData, carsData, servicesData, employeesData, baysData] = await Promise.all([
         getClients(),
@@ -84,13 +84,13 @@ const Layout = () => {
     } catch (e) {
       console.error('LOAD ERROR:', e);
     } finally {
-      setLoading(false); // <-- добавляем эту строку
+      setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     load();
-  }, []);
+  }, [load]);
 
   // Тёмная тема
   useEffect(() => {
@@ -123,13 +123,13 @@ const Layout = () => {
   }, [query]);
 
   // Уведомления
-  const showNotification = (message, variant = 'success') => {
+  const showNotification = useCallback((message, variant = 'success') => {
     setNotification({ show: true, message, variant });
     setTimeout(() => setNotification((prev) => ({ ...prev, show: false })), 3000);
-  };
+  }, []);
 
   // Сохранение записи
-  const save = async () => {
+  const save = useCallback(async () => {
     try {
       const payload = { ...form, price: Number(form.price) };
       await createAppointment(payload);
@@ -152,38 +152,18 @@ const Layout = () => {
       console.error('SAVE ERROR:', e);
       showNotification('Ошибка при сохранении записи', 'danger');
     }
-  };
+  }, [form, load, showNotification]);
 
-  // Заголовок страницы
-  const getSectionTitle = () => {
-    const path = location.pathname;
-    const map = {
-      '/': 'Дашборд',
-      '/clients': 'Клиенты',
-      '/cars': 'Автомобили',
-      '/services': 'Услуги',
-      '/employees': 'Сотрудники',
-      '/appointments': 'Записи',
-      '/shifts': 'Смены',
-      '/carwashes': 'Мойки',
-      '/washbays': 'Моечные места',
-      '/load-dashboard': 'Загрузка моек',
-    };
-    return map[path] || 'Wash CRM';
-  };
-
-  // внутри Layout, после получения config из useConfig()
   const { config } = useConfig();
 
-  const defaultNavItems = [
-    { path: '/', icon: 'bi-speedometer2', label: 'Дашборд', enabled: true },
-    { path: '/clients', icon: 'bi-people', label: 'Клиенты', enabled: true },
-    { path: '/cars', icon: 'bi-car-front', label: 'Автомобили', enabled: true },
-    { path: '/services', icon: 'bi-tools', label: 'Услуги', enabled: true },
-    { path: '/employees', icon: 'bi-person-badge', label: 'Сотрудники', enabled: true },
-    { path: '/receipts', icon: 'bi-arrow-down-circle', label: 'Поступление товаров', enabled: true },
-    { path: '/appointments', icon: 'bi-calendar-check', label: 'Записи', enabled: true },
-    // Группа "Склад"
+  // Мемоизация navItems
+  const defaultNavItems = useMemo(() => [
+    { id: '/', label: 'Дашборд', icon: 'bi-speedometer2', enabled: true },
+    { id: '/clients', label: 'Клиенты', icon: 'bi-people', enabled: true },
+    { id: '/cars', label: 'Автомобили', icon: 'bi-car-front', enabled: true },
+    { id: '/services', label: 'Услуги', icon: 'bi-tools', enabled: true },
+    { id: '/employees', label: 'Сотрудники', icon: 'bi-person-badge', enabled: true },
+    { id: '/appointments', label: 'Записи', icon: 'bi-calendar-check', enabled: true },
     { id: 'group-warehouse', label: 'Склад', icon: 'bi-box-seam', enabled: true, group: true },
     { id: '/receipts', label: 'Поступление товаров', icon: 'bi-arrow-down-circle', enabled: true, group: 'Склад' },
     { id: '/disposals', label: 'Списание товаров', icon: 'bi-arrow-up-circle', enabled: true, group: 'Склад' },
@@ -193,68 +173,62 @@ const Layout = () => {
     { id: '/counterparties', label: 'Контрагенты', icon: 'bi-building', enabled: true, group: 'Склад' },
     { id: '/warehouses', label: 'Склады', icon: 'bi-warehouse', enabled: true, group: 'Склад' },
     { id: '/units', label: 'Единицы измерения', icon: 'bi-rulers', enabled: true, group: 'Склад' },
+    { id: '/pricing', label: 'Ценообразование', icon: 'bi-tag', enabled: true, group: 'Склад' },
+    { id: '/disposal-reasons', label: 'Причины списания', icon: 'bi-exclamation-triangle', enabled: true, group: 'Склад' },
+    { id: 'group-purchasing', label: 'Закупки', icon: 'bi-cart', enabled: true, group: true },
+    { id: '/purchasing/suppliers', label: 'Поставщики', icon: 'bi-building', enabled: true, group: 'Закупки' },
+    { id: '/shifts', label: 'Смены', icon: 'bi-clock', enabled: true },
+    { id: '/carwashes', label: 'Мойки', icon: 'bi-building', enabled: true },
+    { id: '/washbays', label: 'Моечные места', icon: 'bi-geo-alt', enabled: true },
+    { id: '/load-dashboard', label: 'Загрузка моек', icon: 'bi-calendar-week', enabled: true },
+    { id: '/calendar', label: 'Календарь', icon: 'bi-calendar3', enabled: true },
+    ...(user?.role === 'ROLE_ADMIN' ? [{ id: '/settings', label: 'Настройки', icon: 'bi-gear', enabled: true }] : []),
+  ], [user]);
 
-    { path: '/shifts', icon: 'bi-clock', label: 'Смены', enabled: true },
-    { path: '/carwashes', icon: 'bi-building', label: 'Мойки', enabled: true },
-    { path: '/washbays', icon: 'bi-geo-alt', label: 'Моечные места', enabled: true },
-    { path: '/load-dashboard', icon: 'bi-calendar-week', label: 'Загрузка моек', enabled: true },
-    { path: '/calendar', icon: 'bi-calendar3', label: 'Календарь', enabled: true },
-    ...(user?.role === 'ROLE_ADMIN' ? [{ path: '/settings', icon: 'bi-gear', label: 'Настройки', enabled: true }] : []),
-  ];
-
-// Приводим конфиг к формату { path, icon, label, enabled }
-  const configNav = config?.preferences?.navigation || [];
-  let navItems = [];
-
-  if (configNav.length > 0) {
-    navItems = configNav
-        .filter(item => item.enabled !== false)
-        .map(item => {
-          // Если это заголовок группы (group === true)
-          if (item.group === true) {
+  const navItems = useMemo(() => {
+    const configNav = config?.preferences?.navigation || [];
+    if (configNav.length > 0) {
+      return configNav
+          .filter(item => item.enabled !== false)
+          .map(item => {
+            if (item.group === true) {
+              return {
+                id: item.id,
+                label: item.label,
+                icon: item.icon,
+                group: true,
+                enabled: item.enabled,
+              };
+            }
+            if (item.group && typeof item.group === 'string') {
+              return {
+                id: item.id,
+                path: item.id,
+                label: item.label,
+                icon: item.icon,
+                group: item.group,
+                enabled: item.enabled,
+              };
+            }
             return {
               id: item.id,
+              path: item.id,
               label: item.label,
               icon: item.icon,
-              group: true,
               enabled: item.enabled,
             };
-          }
-          // Если это дочерний элемент группы (group — строка)
-          if (item.group && typeof item.group === 'string') {
-            return {
-              id: item.id,
-              path: item.id, // путь совпадает с id
-              label: item.label,
-              icon: item.icon,
-              group: item.group, // например, 'Склад'
-              enabled: item.enabled,
-            };
-          }
-          // Обычный пункт без группы
-          return {
-            id: item.id,
-            path: item.id,
-            label: item.label,
-            icon: item.icon,
-            enabled: item.enabled,
-          };
-        });
-  } else {
-    // Если конфиг пуст, используем дефолтный
-    navItems = defaultNavItems.filter(item => item.enabled !== false);
-  }
+          });
+    }
+    return defaultNavItems.filter(item => item.enabled !== false);
+  }, [config, defaultNavItems]);
 
-  // Заголовок страницы – читаем из конфига меню
+  // Заголовок страницы – мемоизирован
   const sectionTitle = useMemo(() => {
     const currentPath = location.pathname;
-    // Ищем точное совпадение в navItems
     const found = navItems.find(item => item.path === currentPath);
     if (found) return found.label;
-    // Ищем по префиксу (для вложенных страниц, например /settings/widgets)
     const foundByPrefix = navItems.find(item => currentPath.startsWith(item.path) && item.path !== '/');
     if (foundByPrefix) return foundByPrefix.label;
-    // Резервный объект для страниц, которых нет в меню (админские подстраницы)
     const fallbackMap = {
       '/settings/widgets': 'Виджеты',
       '/settings/navigation': 'Редактор меню',
@@ -262,14 +236,12 @@ const Layout = () => {
     return fallbackMap[currentPath] || 'Wash CRM';
   }, [location.pathname, navItems]);
 
-  // Выход
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
+  // Мемоизация колбэков
+  const handleCloseSidebar = useCallback(() => {
+    setMenuOpen(false);
+  }, []);
 
-  // Открыть модалку создания записи
-  const handleCreateClick = () => {
+  const handleCreateClick = useCallback(() => {
     setEditing(null);
     setForm({
       dateTime: '',
@@ -282,10 +254,15 @@ const Layout = () => {
       comment: '',
       washBayId: '',
     });
-    setLoading(false); // <-- добавляем, чтобы снять блокировку
+    setLoading(false);
     setShow(true);
     setMenuOpen(false);
-  };
+  }, []);
+
+  const handleLogout = useCallback(() => {
+    logout();
+    navigate('/login');
+  }, [logout, navigate]);
 
   return (
       <>
@@ -312,7 +289,7 @@ const Layout = () => {
         <div className="app-layout">
           <Sidebar
               isOpen={menuOpen}
-              onClose={() => setMenuOpen(false)}
+              onClose={handleCloseSidebar}
               navItems={navItems}
               onCreateClick={handleCreateClick}
               isMobile={isMobile}
@@ -329,7 +306,6 @@ const Layout = () => {
                 <div className="section-title">{sectionTitle}</div>
               </div>
 
-              {/* Поиск на десктопе — всегда виден */}
               {!isMobile && (
                   <div className="search-wrapper">
                     <div className="search-box">
@@ -356,7 +332,6 @@ const Layout = () => {
               )}
 
               <div className="top-actions">
-                {/* Кнопка поиска для мобилок */}
                 {isMobile && (
                     <button
                         className="btn btn-sm search-toggle"
@@ -381,7 +356,6 @@ const Layout = () => {
               </div>
             </header>
 
-            {/* Мобильный поиск (раскрывается сверху) */}
             {isMobile && searchOpen && (
                 <div className="mobile-search">
                   <div className="mobile-search-box">

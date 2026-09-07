@@ -23,9 +23,9 @@ import { NotificationProvider } from './components/NotificationProvider';
 import Settings from "./pages/Settings";
 import WidgetEditor from "./pages/WidgetEditor";
 import AdminRoute from "./components/AdminRoute";
-import CalendarPage from "./pages/CalendarPage";
+import CalendarPage from "./pages/Calendar/CalendarPage";
 import AppInitializer from "./context/AppInitializer";
-import NavigationEditor from "./components/NavigationEditor";
+import NavigationEditor from "./components/NavigatorEditor/NavigationEditor";
 import Receipts from "./pages/Receipt/Receipts";
 import Disposals from "./pages/Disposals/Disposals";
 import Transfers from "./pages/Transfers/Transfers";
@@ -36,6 +36,8 @@ import Units from "./pages/Units/Units";
 import './chartSetup';
 import Counterparties from "./pages/Counterparties/Counterparties";
 import Pricing from "./pages/Pricing/Pricing";
+import Suppliers from "./pages/Purchasing/Purchasing";
+import DisposalReasons from "./pages/DisposalsReasons/DisposalsReasons";
 
 // Создаём store
 const store = configureStore({
@@ -72,9 +74,11 @@ function App() {
                                 <Route path="/washbays" element={<WashBays />} />
                                 <Route path="/load-dashboard" element={<LoadDashboard />} />
                                 <Route path="/disposals" element={<Disposals />} />
+                                <Route path="/disposal-reasons" element={<DisposalReasons />} />
                                 <Route path="/warehouses" element={<Locations />} />
                                 <Route path="/counterparties" element={<Counterparties />} />
                                 <Route path="/pricing" element={<Pricing />} />
+                                <Route path="/purchasing/suppliers" element={<Suppliers />} />
                                 <Route path="/calendar" element={<CalendarPage />} />
                                 <Route path="/units" element={<Units />} />
                                 <Route path="/settings" element={

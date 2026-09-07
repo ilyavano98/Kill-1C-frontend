@@ -1,0 +1,18 @@
+.purchasing-page {
+    padding: 0.5rem;
+}
+
+@media (max-width: 768px) {
+    .purchasing-page .d-flex.justify-content-between {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.5rem;
+    }
+    .purchasing-page .d-flex.gap-2 {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .purchasing-page .form-control {
+        width: 100% !important;
+    }
+}
