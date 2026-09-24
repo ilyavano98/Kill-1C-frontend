@@ -67,7 +67,9 @@ export const DEFAULT_CONFIG = {
             { id: '/warehouse-items', label: 'Товары', icon: 'bi-box', enabled: true, group: 'Склад' },
             { id: '/counterparties', label: 'Контрагенты', icon: 'bi-building', enabled: true, group: 'Склад' },
             { id: '/warehouses', label: 'Склады', icon: 'bi-warehouse', enabled: true, group: 'Склад' },
+            { id: '/lots', label: 'Партии', icon: 'bi-upc-scan', enabled: true, group: 'Склад' },
             { id: '/units', label: 'Единицы измерения', icon: 'bi-rulers', enabled: true, group: 'Склад' },
+            { id: '/unit-types', label: 'Типы единиц', icon: 'bi-rulers', enabled: true, group: 'Склад' },
             { id: '/pricing', label: 'Ценообразование', icon: 'bi-tag', enabled: true, group: 'Склад' },
             { id: '/disposal-reasons', label: 'Причины списания', icon: 'bi-exclamation-triangle', enabled: true, group: 'Склад' },
 
@@ -76,11 +78,13 @@ export const DEFAULT_CONFIG = {
             { id: 'group-purchasing', label: 'Закупки', icon: 'bi-cart', enabled: true, group: true },
             { id: '/purchasing/suppliers', label: 'Поставщики', icon: 'bi-building', enabled: true, group: 'Закупки' },
 
+            { id: '/schedule', label: 'Расписание', icon: 'bi-calendar-week', enabled: true },
+
 
             { id: '/shifts', label: 'Смены', icon: 'bi-clock', enabled: true },
             { id: '/carwashes', label: 'Мойки', icon: 'bi-building', enabled: true },
             { id: '/washbays', label: 'Моечные места', icon: 'bi-geo-alt', enabled: true },
-            { id: '/load-dashboard', label: 'Загрузка моек', icon: 'bi-calendar-week', enabled: true },
+            // { id: '/load-dashboard', label: 'Загрузка моек', icon: 'bi-calendar-week', enabled: true },
             { id: '/calendar', label: 'Календарь', icon: 'bi-calendar3', enabled: true },
             { id: '/settings', label: 'Настройки', icon: 'bi-gear', enabled: true },
         ],

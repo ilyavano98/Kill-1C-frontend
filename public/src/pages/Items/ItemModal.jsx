@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { Modal, Button, Form, Row, Col } from 'react-bootstrap';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Modal, Button, Form, Row, Col, Table } from 'react-bootstrap';
 import { validateField } from '../../utils/validation';
-import CreatableSelect from 'react-select/creatable';
-import './ItemModal.css';
+import SelectSearch from "../../components/SelectSearch/SelectSearch";
+
 
 const ItemModal = ({
                        show,
@@ -11,9 +11,8 @@ const ItemModal = ({
                        form,
                        setForm,
                        categories,
-                       units,
+                       unitTypes,
                        onSave,
-                       onUnitCreated,
                        loading,
                    }) => {
     const [errors, setErrors] = useState({});
@@ -34,48 +33,90 @@ const ItemModal = ({
         }
     };
 
-    // Обработчик изменения единиц (мультиселект)
-    const handleUnitsChange = (selectedOptions) => {
-        const selectedIds = selectedOptions ? selectedOptions.map(opt => opt.value) : [];
-        setForm({ ...form, units: selectedIds });
-        if (errors.units) {
-            setErrors(prev => ({ ...prev, units: null }));
-        }
+    // ---------- ЕДИНИЦЫ ИЗМЕРЕНИЯ ----------
+    const units = form.units || [];
+
+    const addUnit = () => {
+        setForm({
+            ...form,
+            units: [
+                ...units,
+                {
+                    id: null, // null = новая единица
+                    typeId: '',
+                    name: '',
+                    multiplier: 1,
+                    baseUnit: units.length === 0, // первая автоматически базовая
+                    availableForSale: true,
+                    availableForWriteOff: true,
+                },
+            ],
+        });
     };
 
-    // Обработчик создания новой единицы
-    const handleCreateUnit = async (inputValue) => {
-        if (!inputValue || inputValue.trim() === '') return;
+    const removeUnit = (index) => {
+        const newUnits = units.filter((_, i) => i !== index);
+        setForm({ ...form, units: newUnits });
+    };
 
-        // Проверяем, не существует ли уже единица с таким именем
-        const existing = units.find(u => u.name.toLowerCase() === inputValue.trim().toLowerCase());
-        if (existing) {
-            // Если существует, просто добавляем её в выбранные
-            const newSelected = [...(form.units || []), existing.id];
-            setForm({ ...form, units: newSelected });
-            return;
-        }
+    const updateUnit = (index, field, value) => {
+        const newUnits = [...units];
+        let nextUnit = { ...newUnits[index], [field]: value };
 
-        // Создаём новую единицу через проп
-        try {
-            const newUnit = await onUnitCreated({
-                name: inputValue.trim(),
-                multiplier: 1,
-                baseUnit: false,
-                forSale: true,
-                forWriteOff: true,
+        // Если отмечаем baseUnit=true — снимаем со всех остальных и ставим multiplier=1
+        if (field === 'baseUnit' && value === true) {
+            newUnits.forEach((u, i) => {
+                if (i !== index) newUnits[i] = { ...u, baseUnit: false };
             });
-            if (newUnit && newUnit.id) {
-                const newSelected = [...(form.units || []), newUnit.id];
-                setForm({ ...form, units: newSelected });
-            }
-        } catch (error) {
-            console.error('Ошибка создания единицы:', error);
-            // Можно добавить уведомление через родителя
+            nextUnit.multiplier = 1;
         }
+
+        // Если multiplier != 1 — не может быть базовой
+        if (field === 'multiplier' && Number(value) !== 1 && nextUnit.baseUnit) {
+            nextUnit.baseUnit = false;
+        }
+
+        newUnits[index] = nextUnit;
+        setForm({ ...form, units: newUnits });
     };
 
-    // --- Валидация всей формы ---
+    // ---------- ВАЛИДАЦИЯ ЕДИНИЦ ----------
+    const validateUnits = () => {
+        const newErrors = {};
+
+        if (units.length === 0) {
+            newErrors.units = 'Добавьте хотя бы одну единицу измерения';
+            return newErrors;
+        }
+
+        let hasBase = false;
+        let baseCount = 0;
+
+        units.forEach((u, idx) => {
+            if (!u.typeId) newErrors[`unit_${idx}_typeId`] = 'Выберите тип';
+            if (!u.name || !u.name.trim()) newErrors[`unit_${idx}_name`] = 'Введите название';
+            if (!u.multiplier || Number(u.multiplier) <= 0) {
+                newErrors[`unit_${idx}_multiplier`] = 'Должно быть > 0';
+            }
+            if (u.baseUnit) {
+                hasBase = true;
+                baseCount++;
+                if (Number(u.multiplier) !== 1) {
+                    newErrors[`unit_${idx}_multiplier`] = 'Базовая единица должна иметь множитель 1';
+                }
+            }
+        });
+
+        if (baseCount > 1) {
+            newErrors.units = 'Базовая единица может быть только одна';
+        } else if (!hasBase) {
+            newErrors.units = 'Отметьте одну единицу как базовую';
+        }
+
+        return newErrors;
+    };
+
+    // ---------- ВАЛИДАЦИЯ ФОРМЫ ----------
     const validateForm = () => {
         const newErrors = {};
         let hasError = false;
@@ -89,8 +130,9 @@ const ItemModal = ({
             }
         });
 
-        if (!form.units || form.units.length === 0) {
-            newErrors.units = 'Выберите хотя бы одну единицу измерения';
+        const unitErrors = validateUnits();
+        if (Object.keys(unitErrors).length > 0) {
+            Object.assign(newErrors, unitErrors);
             hasError = true;
         }
 
@@ -104,7 +146,7 @@ const ItemModal = ({
         }
     };
 
-    // --- Конфигурация полей для валидации ---
+    // ---------- КОНФИГ ПОЛЕЙ ----------
     const fields = [
         { key: 'name', fieldType: 'text', label: 'Наименование*', required: true },
         { key: 'sku', fieldType: 'text', label: 'Артикул', required: false },
@@ -122,18 +164,11 @@ const ItemModal = ({
         { key: 'isMarked', fieldType: 'checkbox', label: 'Маркированная продукция', required: false },
     ];
 
-    // Опции для селекта единиц
-    const unitOptions = units.map(u => ({
-        value: u.id,
-        label: `${u.name} (коэф. ${u.multiplier})`,
-    }));
-
-    // Текущие выбранные значения (для react-select)
-    const selectedUnitIds = form.units || [];
-    const selectedValues = unitOptions.filter(opt => selectedUnitIds.includes(opt.value));
+    // Опции типов единиц
+    const unitTypeOptions = unitTypes.map(t => ({ value: t.id, label: `${t.name} (${t.code})` }));
 
     return (
-        <Modal show={show} onHide={onHide} size="lg" className="item-modal">
+        <Modal show={show} onHide={onHide} size="xl" className="item-modal">
             <Modal.Header closeButton>
                 <Modal.Title>{editing ? 'Редактирование товара' : 'Новый товар'}</Modal.Title>
             </Modal.Header>
@@ -186,18 +221,14 @@ const ItemModal = ({
                     <Col md={6}>
                         <Form.Group>
                             <Form.Label>Категория</Form.Label>
-                            <Form.Select
-                                value={form.categoryId || ''}
-                                onChange={(e) => handleFormChange('categoryId', e.target.value)}
-                                onBlur={(e) => handleBlur('categoryId', e.target.value)}
-                                isInvalid={!!errors.categoryId}
-                            >
-                                <option value="">Выберите категорию</option>
-                                {categories.map(cat => (
-                                    <option key={cat.id} value={cat.id}>{cat.name}</option>
-                                ))}
-                            </Form.Select>
-                            <Form.Control.Feedback type="invalid">{errors.categoryId}</Form.Control.Feedback>
+                            <SelectSearch
+                                options={categories.map(c => ({ value: c.id, label: c.name }))}
+                                value={form.categoryId || null}
+                                onChange={(val) => handleFormChange('categoryId', val)}
+                                placeholder="Выберите категорию"
+                                isDisabled={loading}
+                            />
+                            {errors.categoryId && <div className="text-danger small">{errors.categoryId}</div>}
                         </Form.Group>
                     </Col>
                 </Row>
@@ -270,29 +301,125 @@ const ItemModal = ({
                     </Col>
                 </Row>
 
-                {/* === Единицы измерения === */}
+                {/* ============ ЕДИНИЦЫ ИЗМЕРЕНИЯ ============ */}
                 <Form.Group className="mb-3">
-                    <Form.Label>Единицы измерения*</Form.Label>
-                    <CreatableSelect
-                        isMulti
-                        options={unitOptions}
-                        value={selectedValues}
-                        onChange={handleUnitsChange}
-                        onCreateOption={handleCreateUnit}
-                        placeholder="Выберите или создайте единицу..."
-                        isDisabled={loading}
-                        formatCreateLabel={(inputValue) => `Создать "${inputValue}"`}
-                        noOptionsMessage={() => 'Введите текст для создания'}
-                        styles={{
-                            menuPortal: (base) => ({ ...base, zIndex: 9999 }),
-                            menu: (base) => ({ ...base, zIndex: 9999 }),
-                        }}
-                    />
-                    {errors.units && (
-                        <div className="text-danger" style={{ fontSize: '0.875rem' }}>{errors.units}</div>
+                    <Form.Label className="d-flex justify-content-between align-items-center">
+                        <span>Единицы измерения*</span>
+                        <Button
+                            variant="outline-primary"
+                            size="sm"
+                            onClick={addUnit}
+                            disabled={loading}
+                        >
+                            <i className="bi bi-plus-lg me-1"></i> Добавить
+                        </Button>
+                    </Form.Label>
+
+                    {units.length === 0 ? (
+                        <div className="text-muted small border rounded p-3 text-center">
+                            Единицы не заданы. Нажмите «Добавить», чтобы создать базовую единицу.
+                        </div>
+                    ) : (
+                        <div className="table-responsive" style={{ overflow: 'visible' }}>
+                            <Table size="sm" bordered hover className="units-table mb-2">
+                                <thead>
+                                <tr>
+                                    <th style={{ minWidth: 150 }}>Тип*</th>
+                                    <th style={{ minWidth: 140 }}>Название*</th>
+                                    <th style={{ width: 90 }}>Множ.*</th>
+                                    <th style={{ width: 70 }} title="Базовая единица">Баз.</th>
+                                    <th style={{ width: 70 }} title="Доступна для продажи">Прод.</th>
+                                    <th style={{ width: 70 }} title="Доступна для списания">Спис.</th>
+                                    <th style={{ width: 40 }}></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {units.map((unit, idx) => {
+                                    const errType = errors[`unit_${idx}_typeId`];
+                                    const errName = errors[`unit_${idx}_name`];
+                                    const errMult = errors[`unit_${idx}_multiplier`];
+                                    return (
+                                        <tr key={idx}>
+                                            <td>
+                                                <SelectSearch
+                                                    options={unitTypeOptions}
+                                                    value={unit.typeId || null}
+                                                    onChange={(val) => updateUnit(idx, 'typeId', val)}
+                                                    placeholder="Тип"
+                                                    isDisabled={loading}
+                                                    className="select-sm"
+                                                />
+                                                {errType && <div className="text-danger small">{errType}</div>}
+                                            </td>
+                                            <td>
+                                                <Form.Control
+                                                    size="sm"
+                                                    type="text"
+                                                    value={unit.name || ''}
+                                                    onChange={(e) => updateUnit(idx, 'name', e.target.value)}
+                                                    isInvalid={!!errName}
+                                                    placeholder="Например: Коробка 20 шт."
+                                                />
+                                                {errName && <div className="text-danger small">{errName}</div>}
+                                            </td>
+                                            <td>
+                                                <Form.Control
+                                                    size="sm"
+                                                    type="number"
+                                                    min="0.0001"
+                                                    step="0.01"
+                                                    value={unit.multiplier ?? 1}
+                                                    onChange={(e) => updateUnit(idx, 'multiplier', e.target.value)}
+                                                    isInvalid={!!errMult}
+                                                    disabled={unit.baseUnit}
+                                                />
+                                                {errMult && <div className="text-danger small">{errMult}</div>}
+                                            </td>
+                                            <td className="text-center">
+                                                <Form.Check
+                                                    type="checkbox"
+                                                    checked={!!unit.baseUnit}
+                                                    onChange={(e) => updateUnit(idx, 'baseUnit', e.target.checked)}
+                                                    disabled={loading}
+                                                />
+                                            </td>
+                                            <td className="text-center">
+                                                <Form.Check
+                                                    type="checkbox"
+                                                    checked={unit.availableForSale !== false}
+                                                    onChange={(e) => updateUnit(idx, 'availableForSale', e.target.checked)}
+                                                    disabled={loading}
+                                                />
+                                            </td>
+                                            <td className="text-center">
+                                                <Form.Check
+                                                    type="checkbox"
+                                                    checked={unit.availableForWriteOff !== false}
+                                                    onChange={(e) => updateUnit(idx, 'availableForWriteOff', e.target.checked)}
+                                                    disabled={loading}
+                                                />
+                                            </td>
+                                            <td className="text-center">
+                                                <Button
+                                                    variant="outline-danger"
+                                                    size="sm"
+                                                    onClick={() => removeUnit(idx)}
+                                                    disabled={loading}
+                                                    title="Удалить"
+                                                >
+                                                    ✕
+                                                </Button>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                                </tbody>
+                            </Table>
+                        </div>
                     )}
+                    {errors.units && <div className="text-danger small">{errors.units}</div>}
                     <Form.Text className="text-muted">
-                        Можно выбрать существующую или создать новую, введя название и нажав Enter
+                        Базовая единица может быть только одна (множитель = 1)
                     </Form.Text>
                 </Form.Group>
 

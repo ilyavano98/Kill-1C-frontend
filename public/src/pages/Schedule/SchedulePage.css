@@ -1,0 +1,341 @@
+.schedule-page {
+    padding: 0.5rem;
+}
+
+/* Тулбар */
+.schedule-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--card, #fff);
+    border: 1px solid var(--glass-border, #e5e7eb);
+    border-radius: 12px;
+    flex-wrap: wrap;
+}
+
+.schedule-toolbar-left,
+.schedule-toolbar-center,
+.schedule-toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.schedule-date-title {
+    font-size: 1.05rem;
+    font-weight: 600;
+    min-width: 180px;
+    text-align: center;
+    color: var(--accent, #2563eb);
+    text-transform: capitalize;
+}
+
+/* Обёртка сетки */
+.schedule-wrapper {
+    position: relative;
+    background: var(--card, #fff);
+    border: 1px solid var(--glass-border, #e5e7eb);
+    border-radius: 12px;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+.schedule-grid {
+    display: grid;
+    min-width: max-content;
+}
+
+.schedule-corner {
+    position: sticky;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    background: var(--card, #fff);
+    border-right: 1px solid var(--glass-border, #e5e7eb);
+    border-bottom: 1px solid var(--glass-border, #e5e7eb);
+}
+
+/* Заголовки колонок */
+.schedule-header-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 0.75rem;
+    background: var(--card, #fff);
+    border-right: 1px solid var(--glass-border, #e5e7eb);
+    border-bottom: 1px solid var(--glass-border, #e5e7eb);
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    min-height: 60px;
+}
+
+.schedule-header-avatar {
+    font-size: 1.5rem;
+    color: var(--accent, #2563eb);
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.schedule-header-info {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-width: 0;
+}
+
+.schedule-header-name {
+    font-weight: 600;
+    font-size: 0.88rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.schedule-header-subtitle {
+    font-size: 0.72rem;
+    color: var(--text-muted, #6c757d);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Колонка времени */
+.schedule-time-column {
+    display: flex;
+    flex-direction: column;
+    background: var(--card, #fff);
+    border-right: 1px solid var(--glass-border, #e5e7eb);
+    position: sticky;
+    left: 0;
+    z-index: 1;
+}
+
+.schedule-time-cell {
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: 2px 0.5rem 0 0;
+    font-size: 0.72rem;
+    color: var(--text-muted, #6c757d);
+    box-sizing: border-box;
+}
+
+/* Колонки записей */
+.schedule-events-column {
+    position: relative;
+    border-right: 1px solid var(--glass-border, #e5e7eb);
+    background: var(--card, #fff);
+}
+
+.schedule-slot-line {
+    border-bottom: 1px solid rgba(0, 0, 0, 0.04);
+    box-sizing: border-box;
+}
+
+.schedule-slot-line.odd {
+    background: rgba(0, 0, 0, 0.015);
+}
+
+/* Блок записи */
+.schedule-event {
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    overflow: hidden;
+    cursor: pointer;
+    border-left: 3px solid #2563eb;
+    background: rgba(37, 99, 235, 0.1);
+    color: #1e3a8a;
+    transition: transform 0.1s, box-shadow 0.1s;
+    z-index: 1;
+    line-height: 1.2;
+}
+
+.schedule-event:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    z-index: 2;
+}
+
+.schedule-event-time {
+    font-weight: 600;
+    font-size: 0.68rem;
+    opacity: 0.9;
+}
+
+.schedule-event-title {
+    font-size: 0.72rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Цвета статусов */
+.schedule-event.status-pending {
+    border-left-color: #6b7280;
+    background: rgba(107, 114, 128, 0.12);
+    color: #374151;
+}
+.schedule-event.status-confirmed {
+    border-left-color: #2563eb;
+    background: rgba(37, 99, 235, 0.12);
+    color: #1e3a8a;
+}
+.schedule-event.status-arrived {
+    border-left-color: #f59e0b;
+    background: rgba(245, 158, 11, 0.12);
+    color: #92400e;
+}
+.schedule-event.status-in_wash {
+    border-left-color: #06b6d4;
+    background: rgba(6, 182, 212, 0.12);
+    color: #155e75;
+}
+.schedule-event.status-completed {
+    border-left-color: #10b981;
+    background: rgba(16, 185, 129, 0.12);
+    color: #065f46;
+}
+.schedule-event.status-cancelled {
+    border-left-color: #ef4444;
+    background: rgba(239, 68, 68, 0.12);
+    color: #991b1b;
+}
+
+/* Пустое состояние */
+.schedule-empty {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 300px;
+    background: var(--card, #fff);
+    border: 1px solid var(--glass-border, #e5e7eb);
+    border-radius: 12px;
+}
+
+.schedule-empty-overlay {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    font-size: 1rem;
+    text-align: center;
+    color: var(--text-muted, #6c757d);
+}
+
+/* Тёмная тема */
+body.dark .schedule-toolbar,
+body.dark .schedule-wrapper,
+body.dark .schedule-header-cell,
+body.dark .schedule-time-column,
+body.dark .schedule-events-column,
+body.dark .schedule-corner,
+body.dark .schedule-empty {
+    background: var(--card, #1f2937);
+    border-color: var(--glass-border, #374151);
+}
+
+body.dark .schedule-slot-line {
+    border-bottom-color: rgba(255, 255, 255, 0.05);
+}
+
+body.dark .schedule-slot-line.odd {
+    background: rgba(255, 255, 255, 0.02);
+}
+
+/* Мобильная адаптация */
+@media (max-width: 768px) {
+    .schedule-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .schedule-toolbar-left,
+    .schedule-toolbar-center,
+    .schedule-toolbar-right {
+        justify-content: center;
+        width: 100%;
+    }
+    .schedule-date-title {
+        flex: 1;
+        min-width: 0;
+    }
+}
+/* ============ Переключатель режима ============ */
+.schedule-view-switch {
+    display: flex;
+    gap: 4px;
+    padding: 2px;
+    background: var(--glass-bg, #f3f4f6);
+    border-radius: 8px;
+}
+
+.schedule-view-switch .btn {
+    border-radius: 6px !important;
+}
+
+/* ============ Drop-состояние колонки ============ */
+.schedule-events-column.drop-over {
+    background-color: rgba(37, 99, 235, 0.08);
+    outline: 2px dashed #2563eb;
+    outline-offset: -2px;
+    transition: background-color 0.15s, outline 0.15s;
+}
+
+/* ============ Превью перетаскиваемого блока ============ */
+.schedule-event.drag-preview {
+    position: relative !important;
+    left: 0 !important;
+    right: 0 !important;
+    border-left-width: 4px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    cursor: grabbing;
+    font-weight: 600;
+    pointer-events: none;
+}
+
+/* ============ Блок записи — мелкие доработки ============ */
+.schedule-event-client {
+    font-size: 0.68rem;
+    color: inherit;
+    opacity: 0.8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 1px;
+}
+
+/* При перетаскивании — исходный блок "призрачный" */
+.schedule-event:active {
+    cursor: grabbing;
+}
+
+/* Тёмная тема для переключателя */
+body.dark .schedule-view-switch {
+    background: #374151;
+}
+
+/* Мобильная адаптация — фильтр и переключатель */
+@media (max-width: 768px) {
+    .schedule-toolbar-center,
+    .schedule-toolbar-right {
+        width: 100%;
+    }
+    .schedule-toolbar-center {
+        justify-content: center;
+    }
+    .schedule-view-switch {
+        width: 100%;
+    }
+    .schedule-view-switch .btn {
+        flex: 1;
+    }
+}

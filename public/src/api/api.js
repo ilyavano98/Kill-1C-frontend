@@ -126,8 +126,10 @@ export const updateCatalogItem = (id, data) => api.put(`/inventory/catalog/items
 export const deleteCatalogItem = (id) => api.delete(`/inventory/catalog/items/${id}`);
 
 // Единицы измерения товаров (привязка к конкретному товару)
-export const getUnits = () => api.get('/inventory/catalog/units');
-export const createUnit = (data) => api.post('/inventory/catalog/units', data); // обычно через POST /items/{itemId}/units
+export const getUnits = (params) => api.get('/inventory/catalog/units', { params });
+export const getItemUnits = (itemId, params) => api.get('/inventory/catalog/units/page', { params: { itemId, ...params } });
+export const createItemUnit = (itemId, data) => api.post(`/inventory/catalog/items/${itemId}/units`, data);
+export const createUnit = (data) => api.post('/inventory/catalog/units', data);
 export const updateUnit = (id, data) => api.put(`/inventory/catalog/units/${id}`, data);
 export const deleteUnit = (id) => api.delete(`/inventory/catalog/units/${id}`);
 

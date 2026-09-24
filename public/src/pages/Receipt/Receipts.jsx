@@ -10,6 +10,7 @@ import {
     getCatalogItems,
     getCatalogLots,
     getCategories,
+    createCatalogLot
 } from '../../api/api';
 import { useCrud } from '../../hooks/useCrud';
 import { useNotification } from '../../components/NotificationProvider';
@@ -127,6 +128,17 @@ const Receipts = () => {
             setSaving(false);
         }
     };
+    // Функция создания партии через API
+    const handleCreateLot = async (data) => {
+        const res = await createCatalogLot(data);
+        const newLot = res?.data || res;
+        return newLot;
+    };
+
+    // Колбэк для обновления локального списка партий
+    const handleLotCreated = (newLot) => {
+        setLots((prev) => [...prev, newLot]);
+    };
 
     // Функции отображения
     const getLocationName = (id) => locations.find(l => l.id === id)?.name || '—';
@@ -186,6 +198,8 @@ const Receipts = () => {
                 lots={lots}
                 categories={categories}
                 onSave={handleSave}
+                onCreateLot={handleCreateLot}
+                onLotCreated={handleLotCreated}
                 loading={saving || loading}
             />
         </>

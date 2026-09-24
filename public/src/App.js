@@ -38,6 +38,9 @@ import Counterparties from "./pages/Counterparties/Counterparties";
 import Pricing from "./pages/Pricing/Pricing";
 import Suppliers from "./pages/Purchasing/Purchasing";
 import DisposalReasons from "./pages/DisposalsReasons/DisposalsReasons";
+import SchedulePage from "./pages/Schedule/SchedulePage";
+import UnitTypes from "./pages/UnitTypes/UnitTypes";
+import Lots from "./pages/Lots/Lots";
 
 // Создаём store
 const store = configureStore({
@@ -79,8 +82,11 @@ function App() {
                                 <Route path="/counterparties" element={<Counterparties />} />
                                 <Route path="/pricing" element={<Pricing />} />
                                 <Route path="/purchasing/suppliers" element={<Suppliers />} />
+                                <Route path="/schedule" element={<SchedulePage />} />
                                 <Route path="/calendar" element={<CalendarPage />} />
                                 <Route path="/units" element={<Units />} />
+                                <Route path="/unit-types" element={<UnitTypes />} />
+                                <Route path="/lots" element={<Lots />} />
                                 <Route path="/settings" element={
                                     <AdminRoute>
                                         <Settings />

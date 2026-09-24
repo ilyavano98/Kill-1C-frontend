@@ -14,3 +14,13 @@
 .item-modal .creatable-select__menu {
     z-index: 1050;
 }
+.units-table th {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.4rem;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+.units-table td {
+    padding: 0.25rem 0.4rem;
+    vertical-align: middle;
+}
