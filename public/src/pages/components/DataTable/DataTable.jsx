@@ -4,7 +4,7 @@ import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import './DataTable.css';
 
 // --- Мемоизированный компонент строки ---
-const TableRow = memo(({ item, columns, idField, onEdit, onDelete, effectiveClickableKey }) => {
+const TableRow = memo(({ item, columns, idField, onEdit, onDelete, onHistory, effectiveClickableKey, deleteIcon, deleteTitle }) => {
     const getDisplayValue = useCallback((item, col) => {
         if (col.getDisplayValue) return col.getDisplayValue(item);
         const raw = item[col.key];
@@ -32,17 +32,28 @@ const TableRow = memo(({ item, columns, idField, onEdit, onDelete, effectiveClic
                     </td>
                 );
             })}
-            {(onEdit || onDelete) && (
+            {(onEdit || onDelete || onHistory) && (
                 <td className="action-cell">
+                    {onHistory && (
+                        <Button
+                            size="sm"
+                            variant="outline-secondary"
+                            onClick={() => onHistory(item)}
+                            className="action-btn"
+                            title="История изменений"
+                        >
+                            🕐
+                        </Button>
+                    )}
                     {onDelete && (
                         <Button
                             size="sm"
                             variant="danger"
                             onClick={() => onDelete(item[idField])}
                             className="action-btn"
-                            title="Удалить"
+                            title={deleteTitle}
                         >
-                            🗑️
+                            {deleteIcon}
                         </Button>
                     )}
                 </td>
@@ -60,10 +71,14 @@ export const DataTable = ({
                               addButton = null,
                               onEdit = null,
                               onDelete = null,
+                              onHistory = null,
                               customFilters = {},
                               isMobile = false,
                               isEditing = false,
                               clickableColumnKey = null,
+                              deleteIcon = '🗑️',
+                              deleteTitle = 'Удалить',
+                              hidePagination = false,
                           }) => {
     const [filterColumn, setFilterColumn] = useState('');
     const [filterValues, setFilterValues] = useState({});
@@ -302,7 +317,7 @@ export const DataTable = ({
                             {renderHeader(col)}
                         </th>
                     ))}
-                    {(onEdit || onDelete) && <th className="action-header" />}
+                    {(onEdit || onDelete || onHistory) && <th className="action-header" />}
                 </tr>
                 </thead>
                 <tbody>
@@ -314,12 +329,15 @@ export const DataTable = ({
                         idField={idField}
                         onEdit={onEdit}
                         onDelete={onDelete}
+                        onHistory={onHistory}
                         effectiveClickableKey={effectiveClickableKey}
+                        deleteIcon={deleteIcon}
+                        deleteTitle={deleteTitle}
                     />
                 ))}
                 {currentItems.length === 0 && (
                     <tr>
-                        <td colSpan={columns.length + (onEdit || onDelete ? 1 : 0)} className="text-center">
+                        <td colSpan={columns.length + (onEdit || onDelete || onHistory ? 1 : 0)} className="text-center">
                             Нет данных
                         </td>
                     </tr>
@@ -327,7 +345,7 @@ export const DataTable = ({
                 </tbody>
             </Table>
 
-            {processedData.length > 0 && (
+            {!hidePagination && processedData.length > 0 && (
                 <div className="pagination-wrapper">
                     <div className="pagination-info">
             <span className="pagination-range">

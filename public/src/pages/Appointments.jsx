@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Button, Spinner } from 'react-bootstrap';
-import { getAppointments, getClients, getCars, getServices, getEmployees, getWashBays, createAppointment, updateAppointment, deleteAppointment } from '../api/api';
+import { getVisits, getClients, getCars, getServices, getEmployees, getResources, createVisit, updateVisit, deleteAppointment } from '../api/api';
 import { formatDateTime, toDateTimeLocal } from '../functions/Functions';
 import { DataTable } from "./components/DataTable/DataTable";
+import { AuditHistoryModal } from './components/AuditHistoryModal';
 import { AppointmentModal } from "../modals/AppointmentModal";
 import TableEditor from '../components/TableEditor';
 import { useCrud } from '../hooks/useCrud';
+import { useTerm } from '../hooks/useConfig';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 
 // Вспомогательные функции (без изменений)
@@ -37,6 +39,10 @@ const Appointments = () => {
     // --- Определяем мобильное устройство ---
     const isMobile = useMediaQuery('(max-width: 768px)');
 
+    // --- История изменений (аудит, audit-api.md) ---
+    const [historyItem, setHistoryItem] = useState(null);
+    const t = useTerm();
+
     // --- Данные для формы ---
     const initialForm = {
         dateTime: '',
@@ -47,7 +53,7 @@ const Appointments = () => {
         status: 'pending',
         price: '',
         comment: '',
-        washBayId: ''
+        resourceId: ''
     };
 
     // --- Используем хук useCrud ---
@@ -64,14 +70,14 @@ const Appointments = () => {
         openEdit,
         openAdd,
     } = useCrud({
-        getItems: getAppointments,
-        createItem: createAppointment,
-        updateItem: updateAppointment,
+        getItems: getVisits,
+        createItem: createVisit,
+        updateItem: updateVisit,
         deleteItem: deleteAppointment,
         initialForm,
-        entityName: 'Запись',
+        entityName: 'Визит',
         transformPayload: (data) => ({ ...data, price: Number(data.price) }),
-        transformItemForEdit: (item) => ({...item, dateTime: toDateTimeLocal(item.dateTime) }),
+        transformItemForEdit: (item) => ({...item, dateTime: toDateTimeLocal(item.dateTime), resourceId: item.resourceId ?? item.washBayId ?? '' }),
     });
 
     // --- Дополнительные состояния для справочников ---
@@ -79,20 +85,20 @@ const Appointments = () => {
     const [cars, setCars] = useState([]);
     const [services, setServices] = useState([]);
     const [employees, setEmployees] = useState([]);
-    const [bays, setBays] = useState([]);
+    const [resources, setResources] = useState([]);
 
     // Загрузка справочников
     React.useEffect(() => {
         const loadDicts = async () => {
             try {
-                const [clientsData, carsData, servicesData, employeesData, baysData] = await Promise.all([
-                    getClients(), getCars(), getServices(), getEmployees(), getWashBays()
+                const [clientsData, carsData, servicesData, employeesData, resourcesData] = await Promise.all([
+                    getClients(), getCars(), getServices(), getEmployees(), getResources()
                 ]);
                 setClients(Array.isArray(clientsData) ? clientsData : clientsData?.data || []);
                 setCars(Array.isArray(carsData) ? carsData : carsData?.data || []);
                 setServices(Array.isArray(servicesData) ? servicesData : servicesData?.data || []);
                 setEmployees(Array.isArray(employeesData) ? employeesData : employeesData?.data || []);
-                setBays(Array.isArray(baysData) ? baysData : baysData?.data || []);
+                setResources(Array.isArray(resourcesData) ? resourcesData : resourcesData?.data || []);
             } catch (e) {
                 console.error('LOAD DICTS ERROR:', e);
             }
@@ -105,7 +111,7 @@ const Appointments = () => {
     const getCarPlate = (id) => cars.find(c => c.id === id)?.plate || id || '—';
     const getServiceName = (id) => services.find(s => s.id === id)?.name || id || '—';
     const getEmployeeName = (id) => employees.find(e => e.id === id)?.name || id || '—';
-    const getBayName = (id) => bays.find(b => b.id === id)?.name || id || '—';
+    const getResourceName = (id) => resources.find(b => b.id === id)?.name || id || '—';
 
     // ----- Уникальные услуги для фильтра -----
     const uniqueServices = [...new Set(items.map(item => getServiceName(item.serviceId)))].filter(Boolean).sort();
@@ -113,21 +119,21 @@ const Appointments = () => {
     // ----- Базовое описание всех возможных колонок -----
     const allColumns = [
         { key: 'dateTime', label: 'Время', filterType: 'date', format: formatDateTime },
-        { key: 'clientId', label: 'Клиент', filterType: 'text', getDisplayValue: (item) => getClientName(item.clientId) },
-        { key: 'carId', label: 'Авто', filterType: 'text', getDisplayValue: (item) => getCarPlate(item.carId) },
-        { key: 'serviceId', label: 'Услуга', filterType: 'select', filterOptions: uniqueServices, getDisplayValue: (item) => getServiceName(item.serviceId) },
-        { key: 'employeeId', label: 'Сотрудник', filterType: 'text', getDisplayValue: (item) => getEmployeeName(item.employeeId) },
+        { key: 'clientId', label: t('client'), filterType: 'text', getDisplayValue: (item) => getClientName(item.clientId) },
+        { key: 'carId', label: t('customerObject'), filterType: 'text', getDisplayValue: (item) => getCarPlate(item.carId) },
+        { key: 'serviceId', label: t('service'), filterType: 'select', filterOptions: uniqueServices, getDisplayValue: (item) => getServiceName(item.serviceId) },
+        { key: 'employeeId', label: t('employee'), filterType: 'text', getDisplayValue: (item) => getEmployeeName(item.employeeId) },
         {
             key: 'status', label: 'Статус', filterType: 'select',
             filterOptions: ['Ожидает', 'Подтверждена', 'Приехал', 'На мойке', 'Завершена', 'Отменена'],
             getDisplayValue: (item) => getStatusText(item.status),
             format: (val) => <span className={`badge bg-${getStatusClass(val)}`}>{getStatusText(val)}</span>
         },
-        { key: 'washBayId', label: 'Место', filterType: 'text', getDisplayValue: (item) => getBayName(item.washBayId) },
+        { key: 'resourceId', label: t('resource'), filterType: 'text', getDisplayValue: (item) => getResourceName(item.resourceId ?? item.washBayId) },
         { key: 'price', label: 'Цена', filterType: 'number', format: (val) => `${val || 0} ₽` }
     ];
 
-    const addButton = <Button onClick={openAdd}>+ Запись</Button>;
+    const addButton = <Button onClick={openAdd}>+ {t('visit')}</Button>;
 
     return (
         <>
@@ -148,6 +154,7 @@ const Appointments = () => {
                                 addButton={addButton}
                                 onEdit={openEdit}
                                 onDelete={del}
+                                onHistory={setHistoryItem}
                                 onReorder={onReorder}
                                 isMobile={isMobile}
                                 isEditing={isEditing}
@@ -167,9 +174,17 @@ const Appointments = () => {
                 cars={cars}
                 services={services}
                 employees={employees}
-                bays={bays}
+                resources={resources}
                 onSave={save}
                 loading={loading}
+            />
+
+            <AuditHistoryModal
+                show={!!historyItem}
+                onHide={() => setHistoryItem(null)}
+                entityType="APPOINTMENT"
+                entityId={historyItem?.id}
+                entityLabel="Запись"
             />
         </>
     );

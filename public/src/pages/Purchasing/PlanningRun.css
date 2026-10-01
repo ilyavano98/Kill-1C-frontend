@@ -1,0 +1,191 @@
+.planning-page {
+    padding: 0.5rem;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+/* ============ Шапка ============ */
+.planning-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+}
+
+.planning-run-btn {
+    padding: 0.75rem 1.5rem;
+    font-weight: 600;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.planning-run-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.3);
+}
+
+/* ============ KPI-карточки ============ */
+.kpi-card {
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    transition: transform 0.15s, box-shadow 0.15s;
+    overflow: hidden;
+    position: relative;
+    animation: kpiFadeIn 0.3s ease;
+}
+
+@keyframes kpiFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+}
+
+.kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+}
+
+.kpi-card.kpi-evaluated::before { background: #3b82f6; }
+.kpi-card.kpi-created::before { background: #10b981; }
+.kpi-card.kpi-updated::before { background: #f59e0b; }
+.kpi-card.kpi-skipped::before { background: #6b7280; }
+
+.kpi-value {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 0.35rem;
+}
+
+.kpi-card.kpi-evaluated .kpi-value { color: #3b82f6; }
+.kpi-card.kpi-created .kpi-value { color: #10b981; }
+.kpi-card.kpi-updated .kpi-value { color: #f59e0b; }
+.kpi-card.kpi-skipped .kpi-value { color: #6b7280; }
+
+.kpi-label {
+    font-size: 0.78rem;
+    color: var(--text-muted, #6c757d);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    font-weight: 500;
+}
+
+/* ============ Заголовок заявки ============ */
+.req-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    width: 100%;
+    padding-right: 0.5rem;
+}
+
+.req-number {
+    font-weight: 700;
+    font-family: 'Courier New', monospace;
+    font-size: 0.95rem;
+    color: var(--accent, #2563eb);
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.req-lines-count {
+    font-size: 0.85rem;
+    color: var(--text-muted, #6c757d);
+    margin-left: auto;
+    font-weight: 500;
+}
+
+/* ============ Таблица в заявке ============ */
+.req-table {
+    margin-bottom: 0;
+    font-size: 0.88rem;
+}
+
+.req-table th {
+    font-weight: 600;
+    color: var(--text-muted, #6c757d);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    border-bottom: 2px solid var(--glass-border, #e5e7eb);
+}
+
+.req-table td {
+    vertical-align: middle;
+}
+
+/* ============ Пустое состояние / "Всё в порядке" ============ */
+.empty-state {
+    border-radius: 12px;
+    border: 2px dashed var(--glass-border, #e5e7eb);
+    background: transparent;
+    animation: kpiFadeIn 0.4s ease;
+}
+
+.all-good-card {
+    border-radius: 12px;
+    border: none;
+    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.1);
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.05), transparent);
+    animation: kpiFadeIn 0.4s ease;
+}
+
+/* ============ Тёмная тема ============ */
+body.dark .kpi-card {
+    background: var(--card, #1f2937);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+body.dark .empty-state {
+    border-color: #374151;
+}
+
+body.dark .all-good-card {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), transparent);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+body.dark .req-table th {
+    border-bottom-color: #374151;
+}
+
+/* ============ Мобильная адаптация ============ */
+@media (max-width: 768px) {
+    .planning-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .planning-run-btn {
+        width: 100%;
+    }
+    .kpi-value {
+        font-size: 1.5rem;
+    }
+    .kpi-label {
+        font-size: 0.7rem;
+    }
+    .req-lines-count {
+        margin-left: 0;
+        flex-basis: 100%;
+    }
+}

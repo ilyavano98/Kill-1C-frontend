@@ -1,4 +1,4 @@
-import React, {useEffect} from 'react';
+import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -9,6 +9,9 @@ import Register from './pages/Register';
 import Dashboard from './pages/Dashboard/Dashboard';
 import Clients from './pages/Clients';
 import Cars from './pages/Cars';
+import CustomerObjects from './pages/CustomerObjects';
+import ObjectTypes from './pages/ObjectTypes';
+import IndustryTemplates from './pages/IndustryTemplates';
 import Services from './pages/Services';
 import Employees from './pages/Employees';
 import Appointments from './pages/Appointments';
@@ -41,6 +44,14 @@ import DisposalReasons from "./pages/DisposalsReasons/DisposalsReasons";
 import SchedulePage from "./pages/Schedule/SchedulePage";
 import UnitTypes from "./pages/UnitTypes/UnitTypes";
 import Lots from "./pages/Lots/Lots";
+import SupplierItems from "./pages/Purchasing/SupplierItems";
+import Prices from "./pages/Purchasing/Prices";
+import ReplenishmentPolicies from "./pages/Purchasing/ReplenishmentPolicies";
+import PlanningRun from "./pages/Purchasing/PlanningRun";
+import Requisitions from "./pages/Purchasing/Requisitions";
+import Orders from "./pages/Purchasing/Orders";
+import PurchaseReceipts from "./pages/Purchasing/PurchaseReceipts";
+import Discrepancies from "./pages/Purchasing/Discrepancies";
 
 // Создаём store
 const store = configureStore({
@@ -65,6 +76,13 @@ function App() {
                                 <Route path="/" element={<Dashboard />} />
                                 <Route path="/clients" element={<Clients />} />
                                 <Route path="/cars" element={<Cars />} />
+                                <Route path="/customer-objects" element={<CustomerObjects />} />
+                                <Route path="/object-types" element={
+                                    <AdminRoute>
+                                        <ObjectTypes />
+                                    </AdminRoute>
+                                } />
+                                <Route path="/industry-templates" element={<IndustryTemplates />} />
                                 <Route path="/services" element={<Services />} />
                                 <Route path="/employees" element={<Employees />} />
                                 <Route path="/receipts" element={<Receipts />} />
@@ -82,6 +100,14 @@ function App() {
                                 <Route path="/counterparties" element={<Counterparties />} />
                                 <Route path="/pricing" element={<Pricing />} />
                                 <Route path="/purchasing/suppliers" element={<Suppliers />} />
+                                <Route path="/purchasing/supplier-items" element={<SupplierItems />} />
+                                <Route path="/purchasing/prices" element={<Prices />} />
+                                <Route path="/purchasing/replenishment-policies" element={<ReplenishmentPolicies />} />
+                                <Route path="/purchasing/planning" element={<PlanningRun />} />
+                                <Route path="/purchasing/requisitions" element={<Requisitions />} />
+                                <Route path="/purchasing/orders" element={<Orders />} />
+                                <Route path="/purchasing/receipts" element={<PurchaseReceipts />} />
+                                <Route path="/purchasing/discrepancies" element={<Discrepancies />} />
                                 <Route path="/schedule" element={<SchedulePage />} />
                                 <Route path="/calendar" element={<CalendarPage />} />
                                 <Route path="/units" element={<Units />} />

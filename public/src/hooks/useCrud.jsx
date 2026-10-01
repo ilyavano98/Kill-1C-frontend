@@ -9,7 +9,7 @@ import { useNotification } from '../components/NotificationProvider';
  * @param {Function} config.updateItem - функция обновления (async)
  * @param {Function} config.deleteItem - функция удаления (async)
  * @param {Object} config.initialForm - начальное состояние формы
- * @param {string} config.entityName - название сущности для уведомлений (например, 'Запись')
+ * @param {string} config.entityName - название сущности для уведомлений (например, 'Визит')
  * @param {Function} config.transformPayload - опциональная трансформация данных перед отправкой (например, преобразование типов)
  * @param {Function} config.transformItemForEdit - опциональная трансформация данных сущности для заполнения формы (если поля отличаются от формы)
  * @returns {Object} { items, loading, form, setForm, show, setShow, editing, setEditing, load, save, del, openEdit, addButtonProps }
@@ -20,7 +20,7 @@ export const useCrud = ({
                             updateItem,
                             deleteItem,
                             initialForm,
-                            entityName = 'Запись',
+                            entityName = 'Визит',
                             transformPayload = (data) => data,
                             transformItemForEdit = (item) => item,
                         }) => {

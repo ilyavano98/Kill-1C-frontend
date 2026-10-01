@@ -1,15 +1,20 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Button, Spinner } from 'react-bootstrap';
 import { getEmployees, createEmployee, updateEmployee, deleteEmployee } from '../api/api';
 import { DataTable } from "./components/DataTable/DataTable";
+import { AuditHistoryModal } from './components/AuditHistoryModal';
 import TableEditor from '../components/TableEditor';
 import EntityModal from './components/EntityModal';
 import { useCrud } from '../hooks/useCrud';
+import { useTerm } from '../hooks/useConfig';
 import {useMediaQuery} from "../hooks/useMediaQuery";
 
 const Employees = () => {
     // --- Определяем мобильное устройство ---
     const isMobile = useMediaQuery('(max-width: 768px)');
+
+    // --- История изменений (аудит, audit-api.md) ---
+    const [historyItem, setHistoryItem] = useState(null);
 
     const initialForm = {
         name: '',
@@ -55,7 +60,8 @@ const Employees = () => {
         { key: 'role', placeholder: 'Роль' },
     ];
 
-    const addButton = <Button onClick={openAdd}>+ Сотрудник</Button>;
+    const t = useTerm();
+    const addButton = <Button onClick={openAdd}>+ {t('employee')}</Button>;
 
     return (
         <>
@@ -76,6 +82,7 @@ const Employees = () => {
                                 addButton={addButton}
                                 onEdit={openEdit}
                                 onDelete={del}
+                                onHistory={setHistoryItem}
                                 onReorder={onReorder}
                                 isMobile={isMobile}
                                 isEditing={isEditing}
@@ -88,12 +95,20 @@ const Employees = () => {
             <EntityModal
                 show={show}
                 onHide={() => setShow(false)}
-                title={editing ? 'Редактирование сотрудника' : 'Новый сотрудник'}
+                title={editing ? t('employee', 'editTitle', 'Редактирование сотрудника') : t('employee', 'createTitle', 'Новый сотрудник')}
                 fields={fields}
                 form={form}
                 setForm={setForm}
                 onSave={save}
                 loading={loading}
+            />
+
+            <AuditHistoryModal
+                show={!!historyItem}
+                onHide={() => setHistoryItem(null)}
+                entityType="EMPLOYEE"
+                entityId={historyItem?.id}
+                entityLabel={historyItem?.name}
             />
         </>
     );

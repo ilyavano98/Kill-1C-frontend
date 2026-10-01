@@ -1,15 +1,20 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Button, Spinner } from 'react-bootstrap';
 import { getCars, getClients, createCar, updateCar, deleteCar } from '../api/api';
 import { DataTable } from "./components/DataTable/DataTable";
+import { AuditHistoryModal } from './components/AuditHistoryModal';
 import TableEditor from '../components/TableEditor';
 import { useCrud } from '../hooks/useCrud';
+import { useTerm } from '../hooks/useConfig';
 import EntityModal from "./components/EntityModal";
 import {useMediaQuery} from "../hooks/useMediaQuery";
 
 const Cars = () => {
     // --- Определяем мобильное устройство ---
     const isMobile = useMediaQuery('(max-width: 768px)');
+
+    // --- История изменений (аудит, audit-api.md) ---
+    const [historyItem, setHistoryItem] = useState(null);
 
     // --- Данные для формы ---
     const initialForm = {
@@ -72,6 +77,9 @@ const Cars = () => {
             .map(clientId => clients.find(client => client.id === clientId)?.name || '—')
             .join(', ');
 
+    // ----- Терминология UI -----
+    const t = useTerm();
+
     // ----- Колонки -----
     const allColumns = [
         { key: 'plate', label: 'Госномер', filterType: 'text' },
@@ -79,7 +87,7 @@ const Cars = () => {
         { key: 'model', label: 'Модель', filterType: 'text' },
         { key: 'year', label: 'Год', filterType: 'text' },
         { key: 'bodyType', label: 'Тип', filterType: 'text' },
-        { key: 'carOwner', label: 'Владельцы', filterType: 'text', getDisplayValue: (item) => getCarOwnersValue(item.clientIds) },
+        { key: 'carOwner', label: t('client', 'plural'), filterType: 'text', getDisplayValue: (item) => getCarOwnersValue(item.clientIds) },
     ];
 
     // ----- Поля для модального окна -----
@@ -101,12 +109,12 @@ const Cars = () => {
         {
             key: 'clientIds',
             fieldType: 'selectMultiple',
-            placeholder: 'Владельцы',
+            placeholder: t('client', 'plural'),
             options: clients.map(c => ({ value: c.id, label: c.name })),
         },
     ];
 
-    const addButton = <Button onClick={openAdd}>+ Авто</Button>;
+    const addButton = <Button onClick={openAdd}>+ {t('customerObject')}</Button>;
 
     return (
         <>
@@ -127,6 +135,7 @@ const Cars = () => {
                                 addButton={addButton}
                                 onEdit={openEdit}
                                 onDelete={del}
+                                onHistory={setHistoryItem}
                                 onReorder={onReorder}
                                 isMobile={isMobile}
                                 isEditing={isEditing}
@@ -139,12 +148,20 @@ const Cars = () => {
             <EntityModal
                 show={show}
                 onHide={() => setShow(false)}
-                title={editing ? 'Редактирование автомобиля' : 'Новый автомобиль'}
+                title={editing ? t('customerObject', 'editTitle', 'Редактирование автомобиля') : t('customerObject', 'createTitle', 'Новый автомобиль')}
                 fields={fields}
                 form={form}
                 setForm={setForm}
                 onSave={save}
                 loading={loading}
+            />
+
+            <AuditHistoryModal
+                show={!!historyItem}
+                onHide={() => setHistoryItem(null)}
+                entityType="CAR"
+                entityId={historyItem?.id}
+                entityLabel={historyItem?.plate || historyItem?.name}
             />
         </>
     );

@@ -7,10 +7,12 @@ import EntityModal from './components/EntityModal';
 import { useCrud } from '../hooks/useCrud';
 import {useMediaQuery} from "../hooks/useMediaQuery";
 import {formatDateTime, toDateTimeLocal} from "../functions/Functions";
+import { useTerm } from '../hooks/useConfig';
 
 const Shifts = () => {
     // --- Определяем мобильное устройство ---
     const isMobile = useMediaQuery('(max-width: 768px)');
+    const t = useTerm();
 
     // --- Данные для формы ---
     const initialForm = {
@@ -72,7 +74,7 @@ const Shifts = () => {
     const allColumns = [
         {
             key: 'employee',
-            label: 'Сотрудник',
+            label: t('employee'),
             filterType: 'text',
             getDisplayValue: (item) => getEmployeeName(item.employeeId),
         },

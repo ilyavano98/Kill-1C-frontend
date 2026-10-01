@@ -1,20 +1,39 @@
 import React from 'react';
 import { Button, Spinner } from 'react-bootstrap';
-import { getWashBays, getCarWashes, createWashBay, updateWashBay, deleteWashBay } from '../api/api';
+import { getResources, getOrganizations, createResource, updateResource, deleteResource } from '../api/api';
 import { DataTable } from "./components/DataTable/DataTable";
 import TableEditor from '../components/TableEditor';
 import EntityModal from './components/EntityModal';
 import { useCrud } from '../hooks/useCrud';
+import { useTerm } from '../hooks/useConfig';
 import {useMediaQuery} from "../hooks/useMediaQuery";
+
+// Типы ресурсов — строгий enum бэкенда (organizations-api.md)
+const RESOURCE_TYPES = [
+    { value: 'ROOM', label: 'Помещение' },
+    { value: 'OFFICE', label: 'Кабинет' },
+    { value: 'WORKPLACE', label: 'Рабочее место' },
+    { value: 'LIFT', label: 'Подъёмник' },
+    { value: 'DOCTOR', label: 'Врач' },
+    { value: 'SPECIALIST', label: 'Специалист' },
+    { value: 'CHECKOUT', label: 'Касса' },
+    { value: 'DELIVERY_VEHICLE', label: 'Транспорт доставки' },
+    { value: 'EQUIPMENT', label: 'Оборудование' },
+    { value: 'WASH_BAY', label: 'Пост мойки' },
+];
+const getResourceTypeLabel = (type) =>
+    RESOURCE_TYPES.find((rt) => rt.value === type)?.label || type || '—';
 
 const WashBays = () => {
     // --- Определяем мобильное устройство ---
     const isMobile = useMediaQuery('(max-width: 768px)');
+    const t = useTerm();
 
     const initialForm = {
-        carWashId: '',
+        organizationUnitId: '',
         name: '',
         description: '',
+        type: 'WORKPLACE',
         isActive: true,
     };
 
@@ -31,60 +50,83 @@ const WashBays = () => {
         openEdit,
         openAdd,
     } = useCrud({
-        getItems: getWashBays,
-        createItem: createWashBay,
-        updateItem: updateWashBay,
-        deleteItem: deleteWashBay,
+        getItems: getResources,
+        createItem: createResource,
+        updateItem: updateResource,
+        deleteItem: deleteResource,
         initialForm,
-        entityName: 'Место',
-        transformPayload: (data) => ({ ...data, isActive: Boolean(data.isActive) }),
+        entityName: t('resource'),
+        // PUT /resources — полная замена: type шлём явно (иначе бэкенд
+        // сбросит его в WORKPLACE); organizationUnitId — обязательное поле
+        transformPayload: (data) => ({
+            organizationUnitId: Number(data.organizationUnitId),
+            name: data.name,
+            description: data.description || null,
+            type: data.type || 'WORKPLACE',
+            isActive: Boolean(data.isActive),
+        }),
         transformItemForEdit: (item) => ({
-            carWashId: item.carWashId || '',
+            // fallback на legacy carWashId — на случай старых данных
+            organizationUnitId: item.organizationUnitId ?? item.carWashId ?? '',
             name: item.name || '',
             description: item.description || '',
+            type: item.type || 'WORKPLACE',
             isActive: item.isActive !== undefined ? item.isActive : true,
         }),
     });
 
-    const [carwashes, setCarwashes] = React.useState([]);
+    const [organizations, setOrganizations] = React.useState([]);
     React.useEffect(() => {
         const load = async () => {
             try {
-                const data = await getCarWashes();
-                setCarwashes(Array.isArray(data) ? data : data?.data || []);
+                const data = await getOrganizations();
+                setOrganizations(Array.isArray(data) ? data : data?.data || []);
             } catch (e) {
-                console.error('LOAD CARWASHES ERROR:', e);
+                console.error('LOAD ORGANIZATIONS ERROR:', e);
             }
         };
         load();
     }, []);
 
-    const getWashValue = (id) => carwashes.find(c => c.id === id)?.name || id || '—';
+    const getOrganizationName = (id) =>
+        organizations.find((o) => o.id === id)?.name || id || '—';
 
     const allColumns = [
         { key: 'name', label: 'Название', filterType: 'text' },
         {
-            key: 'carWashId',
-            label: 'Автомойка',
+            key: 'organizationUnitId',
+            label: t('organization'),
             filterType: 'text',
-            getDisplayValue: (item) => getWashValue(item.carWashId),
+            getDisplayValue: (item) => getOrganizationName(item.organizationUnitId ?? item.carWashId),
+        },
+        {
+            key: 'type',
+            label: 'Тип',
+            filterType: 'text',
+            getDisplayValue: (item) => getResourceTypeLabel(item.type),
         },
         { key: 'isActive', label: 'Активно', filterType: 'text', format: (val) => (val ? 'Да' : 'Нет') },
     ];
 
     const fields = [
         {
-            key: 'carWashId',
+            key: 'organizationUnitId',
             fieldType: 'select',
-            placeholder: 'Выберите мойку',
-            options: carwashes.map(cw => ({ value: cw.id, label: cw.name })),
+            placeholder: 'Не выбрано',
+            options: organizations.map((o) => ({ value: o.id, label: o.name })),
         },
-        { key: 'name', placeholder: 'Название места' },
+        { key: 'name', placeholder: 'Название' },
         { key: 'description', placeholder: 'Описание' },
+        {
+            key: 'type',
+            fieldType: 'select',
+            placeholder: 'Выберите тип',
+            options: RESOURCE_TYPES,
+        },
         { key: 'isActive', fieldType: 'checkbox', label: 'Активно' },
     ];
 
-    const addButton = <Button onClick={openAdd}>+ Место</Button>;
+    const addButton = <Button onClick={openAdd}>+ {t('resource')}</Button>;
 
     return (
         <>
@@ -117,7 +159,7 @@ const WashBays = () => {
             <EntityModal
                 show={show}
                 onHide={() => setShow(false)}
-                title={editing ? 'Редактирование места' : 'Новое место'}
+                title={editing ? t('resource', 'editTitle', 'Редактирование ресурса') : t('resource', 'createTitle', 'Новый ресурс')}
                 fields={fields}
                 form={form}
                 setForm={setForm}

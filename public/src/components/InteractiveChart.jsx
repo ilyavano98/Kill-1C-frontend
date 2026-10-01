@@ -5,10 +5,10 @@ import { Scatter, Line, Bar } from 'react-chartjs-2';
 const InteractiveChart = ({ data }) => {
     // Доступные источники данных для выбора
     const dataSources = {
-        boxUtilization: { label: 'Загрузка боксов', fields: ['appointments', 'occupiedMinutes', 'utilizationPercent'] },
+        boxUtilization: { label: 'Загрузка ресурсов', fields: ['appointments', 'occupiedMinutes', 'utilizationPercent'] },
         employeeUtilization: { label: 'Загрузка сотрудников', fields: ['appointments', 'occupiedMinutes', 'utilizationPercent'] },
         revenueByService: { label: 'Выручка по услугам', fields: ['visits', 'revenue', 'sharePercent'] },
-        revenueByCarWash: { label: 'Выручка по мойкам', fields: ['visits', 'revenue', 'sharePercent'] },
+        revenueByCarWash: { label: 'Выручка по организациям', fields: ['visits', 'revenue', 'sharePercent'] },
     };
 
     const [source, setSource] = useState('boxUtilization');

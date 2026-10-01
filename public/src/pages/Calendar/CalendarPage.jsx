@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Container, Button, Spinner, Modal } from 'react-bootstrap';
 import {
-    getAppointments,
+    getVisits,
     getClients,
     getServices,
     getCars,
     getEmployees,
-    getWashBays,
-    createAppointment,
-    updateAppointment,
+    getResources,
+    createVisit,
+    updateVisit,
 } from '../../api/api';
 import { getDateObject, formatDateTime } from '../../functions/Functions';
 import { AppointmentModal } from '../../modals/AppointmentModal';
@@ -51,7 +51,7 @@ const formatTime = (dateStr) => {
 };
 
 /**
- * Получает ключ для группировки записей в формате "YYYY-MM-DD".
+ * Получает ключ для группировки визитов в формате "YYYY-MM-DD".
  * @param {string} dateStr - Строка с датой и временем.
  * @returns {string} Ключ в формате "YYYY-MM-DD" или пустая строка при ошибке.
  */
@@ -94,7 +94,7 @@ const DraggableAppointment = ({ id, children, disabled }) => {
     );
 };
 
-//Компонент ячейки дня (принимает записи)
+//Компонент ячейки дня (принимает визиты)
 const DroppableDay = ({ id, children }) => {
     // useDroppable — позволяет элементу принимать перетаскиваемые объекты.
     // isOver — сигнализирует, что над ячейкой находится перетаскиваемый объект.
@@ -117,28 +117,33 @@ const useCalendarAppointments = (addNotification) => {
     const [services, setServices] = useState([]);
     const [cars, setCars] = useState([]);
     const [employees, setEmployees] = useState([]);
-    const [bays, setBays] = useState([]);
+    const [resources, setResources] = useState([]);
     const [loading, setLoading] = useState(true);
     const [currentDate, setCurrentDate] = useState(new Date());
 
-    const loadData = async () => {
+    const loadData = async (date = currentDate) => {
         setLoading(true);
         try {
+            // Визиты запрашиваем только за отображаемый месяц (включительные границы, YYYY-MM-DD)
+            const monthStart = new Date(date.getFullYear(), date.getMonth(), 1);
+            const monthEnd = new Date(date.getFullYear(), date.getMonth() + 1, 0);
+            const pad = (n) => String(n).padStart(2, '0');
+            const fmtDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
             // Параллельный запрос всех необходимых данных
-            const [appointmentsData, clientsData, servicesData, carsData, employeesData, baysData] = await Promise.all([
-                getAppointments(),
+            const [appointmentsData, clientsData, servicesData, carsData, employeesData, resourcesData] = await Promise.all([
+                getVisits({ dateFrom: fmtDate(monthStart), dateTo: fmtDate(monthEnd) }),
                 getClients(),
                 getServices(),
                 getCars(),
                 getEmployees(),
-                getWashBays(),
+                getResources(),
             ]);
             setAppointments(Array.isArray(appointmentsData) ? appointmentsData : appointmentsData?.data || []);
             setClients(Array.isArray(clientsData) ? clientsData : clientsData?.data || []);
             setServices(Array.isArray(servicesData) ? servicesData : servicesData?.data || []);
             setCars(Array.isArray(carsData) ? carsData : carsData?.data || []);
             setEmployees(Array.isArray(employeesData) ? employeesData : employeesData?.data || []);
-            setBays(Array.isArray(baysData) ? baysData : baysData?.data || []);
+            setResources(Array.isArray(resourcesData) ? resourcesData : resourcesData?.data || []);
         } catch (e) {
             console.error('LOAD CALENDAR ERROR:', e);
             addNotification('Ошибка загрузки данных', 'danger');
@@ -151,11 +156,21 @@ const useCalendarAppointments = (addNotification) => {
         loadData();
     }, []);
 
-    const prevMonth = () => setCurrentDate(prev => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
-    const nextMonth = () => setCurrentDate(prev => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
-    const goToday = () => setCurrentDate(new Date());
+    // Навигация по месяцам: визиты подгружаются за видимый месяц (query-фильтры /visits)
+    const changeMonth = (delta) => {
+        const d = new Date(currentDate.getFullYear(), currentDate.getMonth() + delta, 1);
+        setCurrentDate(d);
+        loadData(d);
+    };
+    const prevMonth = () => changeMonth(-1);
+    const nextMonth = () => changeMonth(1);
+    const goToday = () => {
+        const d = new Date();
+        setCurrentDate(d);
+        loadData(d);
+    };
 
-    // Группировка записей по дням (мемоизировано, пересчитывается только при изменении appointments)
+    // Группировка визитов по дням (мемоизировано, пересчитывается только при изменении appointments)
     const groupedAppointments = useMemo(() => {
         const groups = {};
         appointments.forEach(app => {
@@ -165,7 +180,7 @@ const useCalendarAppointments = (addNotification) => {
             if (!groups[key]) groups[key] = [];
             groups[key].push(app);
         });
-        // Сортируем записи внутри каждого дня по времени
+        // Сортируем визиты внутри каждого дня по времени
         Object.keys(groups).forEach(key => {
             groups[key].sort((a, b) => {
                 const dateA = getDateObject(a.dateTime);
@@ -182,7 +197,7 @@ const useCalendarAppointments = (addNotification) => {
     const getServiceName = (id) => services.find(s => s.id === id)?.name || id || '—';
     const getCarPlate = (id) => cars.find(c => c.id === id)?.plate || id || '—';
     const getEmployeeName = (id) => employees.find(e => e.id === id)?.name || id || '—';
-    const getBayName = (id) => bays.find(b => b.id === id)?.name || id || '—';
+    const getResourceName = (id) => resources.find(b => b.id === id)?.name || id || '—';
 
     return {
         appointments,
@@ -190,7 +205,7 @@ const useCalendarAppointments = (addNotification) => {
         services,
         cars,
         employees,
-        bays,
+        resources,
         loading,
         currentDate,
         groupedAppointments,
@@ -199,7 +214,7 @@ const useCalendarAppointments = (addNotification) => {
         getServiceName,
         getCarPlate,
         getEmployeeName,
-        getBayName,
+        getResourceName,
         loadData,
         prevMonth,
         nextMonth,
@@ -226,7 +241,7 @@ const useDragAndDrop = (
     loadData,
     addNotification,
     getFreeSlots,
-    updateAppointment
+    updateVisit
 ) => {
     const [activeId, setActiveId] = useState(null);
     const [slotPickerData, setSlotPickerData] = useState({
@@ -283,12 +298,12 @@ const useDragAndDrop = (
                 const newDateTime = `${year}-${month}-${day}T${hoursStr}:${minutesStr}:00`;
 
                 try {
-                    await updateAppointment(appointment.id, { ...appointment, dateTime: newDateTime });
-                    addNotification('Запись перемещена', 'success');
+                    await updateVisit(appointment.id, { ...appointment, dateTime: newDateTime });
+                    addNotification('Визит перемещён', 'success');
                     await loadData();
                 } catch (err) {
                     console.error('DRAG UPDATE ERROR:', err);
-                    addNotification('Ошибка перемещения записи', 'danger');
+                    addNotification('Ошибка перемещения визита', 'danger');
                 }
             } else {
                 setSlotPickerData({
@@ -299,19 +314,19 @@ const useDragAndDrop = (
                 setShowSlotPicker(true);
             }
         },
-        [appointments, loadData, addNotification, updateAppointment, getFreeSlots]
+        [appointments, loadData, addNotification, updateVisit, getFreeSlots]
     );
 
     const handleSlotSelect = async (selectedTime) => {
         const { targetDateKey, appointmentId } = slotPickerData;
         if (!targetDateKey || !appointmentId) {
-            addNotification('Ошибка: не удалось определить день или запись', 'danger');
+            addNotification('Ошибка: не удалось определить день или визит', 'danger');
             return;
         }
 
         const appointment = appointments.find((a) => a.id.toString() === appointmentId);
         if (!appointment) {
-            addNotification('Запись не найдена', 'danger');
+            addNotification('Визит не найден', 'danger');
             return;
         }
 
@@ -331,12 +346,12 @@ const useDragAndDrop = (
         const newDateTime = `${year}-${month}-${day}T${hoursStr}:${minutesStr}:00`;
 
         try {
-            await updateAppointment(appointment.id, { ...appointment, dateTime: newDateTime });
-            addNotification('Запись перемещена на выбранное время', 'success');
+            await updateVisit(appointment.id, { ...appointment, dateTime: newDateTime });
+            addNotification('Визит перемещён на выбранное время', 'success');
             await loadData();
         } catch (err) {
             console.error('SLOT UPDATE ERROR:', err);
-            addNotification('Ошибка обновления записи', 'danger');
+            addNotification('Ошибка обновления визита', 'danger');
         } finally {
             setShowSlotPicker(false);
             setSlotPickerData({ targetDateKey: '', freeSlots: [], appointmentId: null });
@@ -400,7 +415,7 @@ const CalendarPage = () => {
         services,
         cars,
         employees,
-        bays,
+        resources,
         loading,
         currentDate,
         groupedAppointments,
@@ -409,7 +424,7 @@ const CalendarPage = () => {
         getServiceName,
         getCarPlate,
         getEmployeeName,
-        getBayName,
+        getResourceName,
         loadData,
         prevMonth,
         nextMonth,
@@ -427,7 +442,7 @@ const CalendarPage = () => {
         setShowSlotPicker,
         slotPickerData,
         handleSlotSelect,
-    } = useDragAndDrop(appointments, loadData, addNotification, getFreeSlots, updateAppointment);
+    } = useDragAndDrop(appointments, loadData, addNotification, getFreeSlots, updateVisit);
 
     // Модалка редактирования
     const [showModal, setShowModal] = useState(false);
@@ -441,11 +456,11 @@ const CalendarPage = () => {
         status: 'pending',
         price: '',
         comment: '',
-        washBayId: '',
+        resourceId: '',
     });
 
     const handleAppointmentClick = (app) => {
-        // При клике на запись открываем модалку с предзаполненными данными
+        // При клике на визит открываем модалку с предзаполненными данными
         setEditing(app);
         setForm({
             dateTime: app.dateTime || '',
@@ -456,12 +471,12 @@ const CalendarPage = () => {
             status: app.status || 'pending',
             price: app.price || '',
             comment: app.comment || '',
-            washBayId: app.washBayId || '',
+            resourceId: app.resourceId || '',
         });
         setShowModal(true);
     };
 
-    // Создание записи для конкретного дня (через кнопку «+» в ячейке)
+    // Создание визиты для конкретного дня (через кнопку «+» в ячейке)
     const handleCreateForDay = (year, month, day) => {
         const dateObj = new Date(year, month, day);
         const now = new Date();
@@ -477,7 +492,7 @@ const CalendarPage = () => {
             status: 'pending',
             price: '',
             comment: '',
-            washBayId: '',
+            resourceId: '',
         });
         setShowModal(true);
     };
@@ -496,12 +511,12 @@ const CalendarPage = () => {
             status: 'pending',
             price: '',
             comment: '',
-            washBayId: '',
+            resourceId: '',
         });
         setShowModal(true);
     };
 
-    // Сохранение (создание или обновление) записи
+    // Сохранение (создание или обновление) визиты
     const saveAppointment = async () => {
         // ... проверка пересечений
         const newDateTime = new Date(form.dateTime);
@@ -514,18 +529,18 @@ const CalendarPage = () => {
 
         if (conflicting.length > 0) {
             // Показать предупреждение (через модалку или confirm)
-            if (!window.confirm('На это время уже есть запись. Продолжить?')) {
+            if (!window.confirm('На это время уже есть визит. Продолжить?')) {
                 return;
             }
         }
         try {
             const payload = { ...form, price: Number(form.price) };
             if (editing) {
-                await updateAppointment(editing.id, payload);
-                addNotification('Запись обновлена', 'success');
+                await updateVisit(editing.id, payload);
+                addNotification('Визит обновлён', 'success');
             } else {
-                await createAppointment(payload);
-                addNotification('Запись создана', 'success');
+                await createVisit(payload);
+                addNotification('Визит создан', 'success');
             }
             setShowModal(false);
             setEditing(null);
@@ -539,7 +554,7 @@ const CalendarPage = () => {
                 status: 'pending',
                 price: '',
                 comment: '',
-                washBayId: '',
+                resourceId: '',
             });
             await loadData();
         } catch (e) {
@@ -593,11 +608,11 @@ const CalendarPage = () => {
                         ))}
                         {dayAppointments.length === 0 && <div className="no-appointments">—</div>}
                     </div>
-                    {/* Кнопка «+» для быстрого создания записи (только на ПК) */}
+                    {/* Кнопка «+» для быстрого создания визиты (только на ПК) */}
                     <button
                         className="add-appointment-btn"
                         onClick={() => handleCreateForDay(year, month, day)}
-                        title="Добавить запись"
+                        title="Добавить визит"
                     >
                         +
                     </button>
@@ -612,7 +627,7 @@ const CalendarPage = () => {
         return (
             <Container className="text-center my-5">
                 <Spinner animation="border" variant="primary" />
-                <p className="mt-2">Загрузка записей...</p>
+                <p className="mt-2">Загрузка визитов...</p>
             </Container>
         );
     }
@@ -624,11 +639,11 @@ const CalendarPage = () => {
             <Container fluid className="py-4">
                 {/* Панель управления месяцем и кнопками */}
                 <div className="d-flex flex-wrap align-items-center justify-content-between mb-4">
-                    <h2>Календарь записей</h2>
+                    <h2>Календарь визитов</h2>
                     <div className="d-flex flex-wrap align-items-center gap-2">
                         {/* Мобильная кнопка «+» */}
                         {isMobile && (
-                            <Button className="mobile-add-btn" onClick={handleCreateToday} title="Добавить запись">
+                            <Button className="mobile-add-btn" onClick={handleCreateToday} title="Добавить визит">
                                 +
                             </Button>
                         )}
@@ -661,7 +676,7 @@ const CalendarPage = () => {
                         onDragEnd={handleDragEnd}
                     >
                         {renderCalendar()}
-                        {/* DragOverlay — показывает копию перетаскиваемой записи поверх всего */}
+                        {/* DragOverlay — показывает копию перетаскиваемой визиты поверх всего */}
                         <DragOverlay>
                             {activeAppointment ? (
                                 <div
@@ -731,7 +746,7 @@ const CalendarPage = () => {
                 cars={cars}
                 services={services}
                 employees={employees}
-                bays={bays}
+                resources={resources}
                 onSave={saveAppointment}
                 loading={false}
             />

@@ -1,23 +1,53 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import {
-  createAppointment,
-  getCars,
-  getClients,
-  getEmployees,
-  getServices,
-  getWashBays,
-  search,
-} from '../api/api';
-import { AppointmentModal } from '../modals/AppointmentModal';
-import { Alert } from 'react-bootstrap';
+import { search } from '../api/api';
 import Sidebar from './Sidebar/Sidebar';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import HamburgerIcon from '../components/icons/HamburgerIcon';
 import SearchIcon from '../components/icons/SearchIcon';
 import CloseIcon from '../components/icons/CloseIcon';
-import { useConfig } from "../hooks/useConfig";
+import { useConfig, useTerm } from "../hooks/useConfig";
+import { DEFAULT_CONFIG } from "../features/config/configSlice";
+
+// Терминология пунктов меню: id пункта → ключ terminology (подпись во множественном числе)
+const NAV_TERMS = {
+    '/clients': 'client',
+    '/cars': 'customerObject',
+    '/services': 'service',
+    '/employees': 'employee',
+    '/appointments': 'visit',
+    '/carwashes': 'organization',
+    '/washbays': 'resource',
+};
+
+// Включение модулей: id пункта/группы → ключ features (false — скрыть пункт из меню)
+const NAV_FEATURES = {
+    '/clients': 'crm', '/cars': 'crm', '/customer-objects': 'crm', '/object-types': 'crm', '/industry-templates': 'crm', '/services': 'crm', '/employees': 'crm',
+    '/appointments': 'crm', '/carwashes': 'crm', '/washbays': 'crm',
+    '/calendar': 'calendar',
+    '/schedule': 'schedule',
+    '/shifts': 'shifts',
+    'group-warehouse': 'inventory',
+    '/receipts': 'inventory', '/disposals': 'inventory', '/transfers': 'inventory',
+    '/inventory': 'inventory', '/warehouse-items': 'inventory', '/warehouses': 'inventory',
+    '/lots': 'inventory', '/units': 'inventory', '/unit-types': 'inventory',
+    '/disposal-reasons': 'inventory',
+    '/pricing': 'pricing',
+    '/counterparties': 'counterparties',
+    'group-purchasing': 'purchasing',
+    '/purchasing/suppliers': 'purchasing', '/purchasing/supplier-items': 'purchasing',
+    '/purchasing/prices': 'purchasing', '/purchasing/replenishment-policies': 'purchasing',
+    '/purchasing/planning': 'purchasing', '/purchasing/requisitions': 'purchasing',
+    '/purchasing/orders': 'purchasing', '/purchasing/receipts': 'purchasing',
+    '/purchasing/discrepancies': 'purchasing',
+};
+
+// Дефолтные подписи пунктов — чтобы отличать пользовательское переименование
+// (если пользователь переименовал пункт в редакторе меню, его подпись важнее терминологии)
+const DEFAULT_NAV_LABELS = Object.fromEntries(
+    DEFAULT_CONFIG.preferences.navigation.map((item) => [item.id, item.label])
+);
 
 const Layout = () => {
   const [query, setQuery] = useState('');
@@ -40,57 +70,6 @@ const Layout = () => {
       setSearchOpen(false);
     }
   }, [isMobile]);
-
-  // Состояния для справочников
-  const [clients, setClients] = useState([]);
-  const [cars, setCars] = useState([]);
-  const [services, setServices] = useState([]);
-  const [employees, setEmployees] = useState([]);
-  const [bays, setBays] = useState([]);
-
-  // Состояния для модального окна записи
-  const [show, setShow] = useState(false);
-  const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({
-    dateTime: '',
-    clientId: '',
-    carId: '',
-    serviceId: '',
-    employeeId: '',
-    status: 'pending',
-    price: '',
-    comment: '',
-    washBayId: '',
-  });
-  const [loading, setLoading] = useState(true);
-  const [notification, setNotification] = useState({ show: false, message: '', variant: 'success' });
-
-  // Загрузка данных
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [clientsData, carsData, servicesData, employeesData, baysData] = await Promise.all([
-        getClients(),
-        getCars(),
-        getServices(),
-        getEmployees(),
-        getWashBays(),
-      ]);
-      setClients(Array.isArray(clientsData) ? clientsData : clientsData?.data || []);
-      setCars(Array.isArray(carsData) ? carsData : carsData?.data || []);
-      setServices(Array.isArray(servicesData) ? servicesData : servicesData?.data || []);
-      setEmployees(Array.isArray(employeesData) ? employeesData : employeesData?.data || []);
-      setBays(Array.isArray(baysData) ? baysData : baysData?.data || []);
-    } catch (e) {
-      console.error('LOAD ERROR:', e);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
 
   // Тёмная тема
   useEffect(() => {
@@ -122,108 +101,39 @@ const Layout = () => {
     return () => clearTimeout(delay);
   }, [query]);
 
-  // Уведомления
-  const showNotification = useCallback((message, variant = 'success') => {
-    setNotification({ show: true, message, variant });
-    setTimeout(() => setNotification((prev) => ({ ...prev, show: false })), 3000);
-  }, []);
-
-  // Сохранение записи
-  const save = useCallback(async () => {
-    try {
-      const payload = { ...form, price: Number(form.price) };
-      await createAppointment(payload);
-      showNotification('Запись успешно создана', 'success');
-      setShow(false);
-      setEditing(null);
-      setForm({
-        dateTime: '',
-        clientId: '',
-        carId: '',
-        serviceId: '',
-        employeeId: '',
-        status: 'pending',
-        price: '',
-        comment: '',
-        washBayId: '',
-      });
-      await load();
-    } catch (e) {
-      console.error('SAVE ERROR:', e);
-      showNotification('Ошибка при сохранении записи', 'danger');
-    }
-  }, [form, load, showNotification]);
-
   const { config } = useConfig();
+  const t = useTerm();
+  const features = config?.features || {};
 
-  // Мемоизация navItems
-  const defaultNavItems = useMemo(() => [
-    { id: '/', label: 'Дашборд', icon: 'bi-speedometer2', enabled: true },
-    { id: '/clients', label: 'Клиенты', icon: 'bi-people', enabled: true },
-    { id: '/cars', label: 'Автомобили', icon: 'bi-car-front', enabled: true },
-    { id: '/services', label: 'Услуги', icon: 'bi-tools', enabled: true },
-    { id: '/employees', label: 'Сотрудники', icon: 'bi-person-badge', enabled: true },
-    { id: '/appointments', label: 'Записи', icon: 'bi-calendar-check', enabled: true },
-    { id: 'group-warehouse', label: 'Склад', icon: 'bi-box-seam', enabled: true, group: true },
-    { id: '/receipts', label: 'Поступление товаров', icon: 'bi-arrow-down-circle', enabled: true, group: 'Склад' },
-    { id: '/disposals', label: 'Списание товаров', icon: 'bi-arrow-up-circle', enabled: true, group: 'Склад' },
-    { id: '/transfers', label: 'Перемещение товаров', icon: 'bi-arrow-left-right', enabled: true, group: 'Склад' },
-    { id: '/inventory', label: 'Инвентаризация', icon: 'bi-clipboard-check', enabled: true, group: 'Склад' },
-    { id: '/warehouse-items', label: 'Товары', icon: 'bi-box', enabled: true, group: 'Склад' },
-    { id: '/counterparties', label: 'Контрагенты', icon: 'bi-building', enabled: true, group: 'Склад' },
-    { id: '/warehouses', label: 'Склады', icon: 'bi-warehouse', enabled: true, group: 'Склад' },
-    { id: '/lots', label: 'Партии', icon: 'bi-upc-scan', enabled: true, group: 'Склад' },
-    { id: '/units', label: 'Единицы измерения', icon: 'bi-rulers', enabled: true, group: 'Склад' },
-    { id: '/unit-types', label: 'Типы единиц', icon: 'bi-rulers', enabled: true, group: 'Склад' },
-    { id: '/pricing', label: 'Ценообразование', icon: 'bi-tag', enabled: true, group: 'Склад' },
-    { id: '/disposal-reasons', label: 'Причины списания', icon: 'bi-exclamation-triangle', enabled: true, group: 'Склад' },
-    { id: 'group-purchasing', label: 'Закупки', icon: 'bi-cart', enabled: true, group: true },
-    { id: '/purchasing/suppliers', label: 'Поставщики', icon: 'bi-building', enabled: true, group: 'Закупки' },
-    { id: '/schedule', label: 'Расписание', icon: 'bi-calendar-week', enabled: true },
-    { id: '/shifts', label: 'Смены', icon: 'bi-clock', enabled: true },
-    { id: '/carwashes', label: 'Мойки', icon: 'bi-building', enabled: true },
-    { id: '/washbays', label: 'Моечные места', icon: 'bi-geo-alt', enabled: true },
-    // { id: '/load-dashboard', label: 'Загрузка моек', icon: 'bi-calendar-week', enabled: true },
-    { id: '/calendar', label: 'Календарь', icon: 'bi-calendar3', enabled: true },
-    ...(user?.role === 'ROLE_ADMIN' ? [{ id: '/settings', label: 'Настройки', icon: 'bi-gear', enabled: true }] : []),
-  ], [user]);
+  // Резервный список навигации — из дефолтной конфигурации
+  // (раньше дублировался здесь и рассинхронизировался с configSlice)
+  const defaultNavItems = useMemo(() => DEFAULT_CONFIG.preferences.navigation, []);
 
   const navItems = useMemo(() => {
     const configNav = config?.preferences?.navigation || [];
-    if (configNav.length > 0) {
-      return configNav
-          .filter(item => item.enabled !== false)
-          .map(item => {
-            if (item.group === true) {
-              return {
-                id: item.id,
-                label: item.label,
-                icon: item.icon,
-                group: true,
-                enabled: item.enabled,
-              };
-            }
-            if (item.group && typeof item.group === 'string') {
-              return {
-                id: item.id,
-                path: item.id,
-                label: item.label,
-                icon: item.icon,
-                group: item.group,
-                enabled: item.enabled,
-              };
-            }
-            return {
-              id: item.id,
-              path: item.id,
-              label: item.label,
-              icon: item.icon,
-              enabled: item.enabled,
-            };
-          });
-    }
-    return defaultNavItems.filter(item => item.enabled !== false);
-  }, [config, defaultNavItems]);
+    const source = configNav.length > 0 ? configNav : defaultNavItems;
+    return source
+      .filter(item => item.enabled !== false)
+      .filter(item => {
+        // Пункт скрыт, если соответствующий модуль выключен в features
+        const featureKey = NAV_FEATURES[item.id];
+        return !featureKey || features[featureKey] !== false;
+      })
+      .map(item => {
+        const mapped =
+          item.group === true
+            ? { id: item.id, label: item.label, icon: item.icon, group: true, enabled: item.enabled }
+            : item.group && typeof item.group === 'string'
+              ? { id: item.id, path: item.id, label: item.label, icon: item.icon, group: item.group, enabled: item.enabled }
+              : { id: item.id, path: item.id, label: item.label, icon: item.icon, enabled: item.enabled };
+        // Терминология: подменяем подпись, только если пользователь не переименовывал пункт
+        const termKey = NAV_TERMS[item.id];
+        if (termKey && item.label === DEFAULT_NAV_LABELS[item.id]) {
+          mapped.label = t(termKey, 'plural', mapped.label);
+        }
+        return mapped;
+      });
+  }, [config, defaultNavItems, features, t]);
 
   // Заголовок страницы – мемоизирован
   const sectionTitle = useMemo(() => {
@@ -244,24 +154,6 @@ const Layout = () => {
     setMenuOpen(false);
   }, []);
 
-  const handleCreateClick = useCallback(() => {
-    setEditing(null);
-    setForm({
-      dateTime: '',
-      clientId: '',
-      carId: '',
-      serviceId: '',
-      employeeId: '',
-      status: 'pending',
-      price: '',
-      comment: '',
-      washBayId: '',
-    });
-    setLoading(false);
-    setShow(true);
-    setMenuOpen(false);
-  }, []);
-
   const handleLogout = useCallback(() => {
     logout();
     navigate('/login');
@@ -269,32 +161,11 @@ const Layout = () => {
 
   return (
       <>
-        {notification.show && (
-            <div
-                style={{
-                  position: 'fixed',
-                  bottom: '20px',
-                  right: '20px',
-                  zIndex: 9999,
-                  minWidth: '250px',
-                }}
-            >
-              <Alert
-                  variant={notification.variant}
-                  onClose={() => setNotification({ ...notification, show: false })}
-                  dismissible
-              >
-                {notification.message}
-              </Alert>
-            </div>
-        )}
-
         <div className="app-layout">
           <Sidebar
               isOpen={menuOpen}
               onClose={handleCloseSidebar}
               navItems={navItems}
-              onCreateClick={handleCreateClick}
               isMobile={isMobile}
           />
 
@@ -392,21 +263,6 @@ const Layout = () => {
             </section>
           </main>
         </div>
-
-        <AppointmentModal
-            show={show}
-            onHide={() => setShow(false)}
-            editing={editing}
-            form={form}
-            setForm={setForm}
-            clients={clients}
-            cars={cars}
-            services={services}
-            employees={employees}
-            bays={bays}
-            onSave={save}
-            loading={loading}
-        />
       </>
   );
 };

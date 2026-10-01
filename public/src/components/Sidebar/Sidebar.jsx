@@ -2,7 +2,7 @@ import React, { useState, useEffect, memo } from 'react';
 import { NavLink } from 'react-router-dom';
 import './Sidebar.css';
 
-const Sidebar = ({ isOpen, onClose, navItems, onCreateClick }) => {
+const Sidebar = ({ isOpen, onClose, navItems }) => {
     const isMobile = window.innerWidth <= 768;
     const [expandedGroups, setExpandedGroups] = useState(() => {
         const groups = {};
@@ -144,10 +144,6 @@ const Sidebar = ({ isOpen, onClose, navItems, onCreateClick }) => {
                             );
                         })}
                     </nav>
-                    <button className="create-btn" onClick={onCreateClick}>
-                        <i className="bi bi-plus-lg"></i>
-                        <span className="btn-label">Создать</span>
-                    </button>
                 </aside>
 
                 {/* Подменю для ПК – активная группа */}

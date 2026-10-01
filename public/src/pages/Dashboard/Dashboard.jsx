@@ -1,6 +1,6 @@
 /**
  * Dashboard — главная страница с аналитикой.
- * Отображает KPI, графики, экономику услуг, предупреждения и последние записи.
+ * Отображает KPI, графики, экономику услуг, предупреждения и последние визиты.
  * Использует useAnalytics для загрузки данных, useConfig для сохранения видимости блоков.
  */
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -16,7 +16,7 @@ import { prepareBarChart, prepareLineChart, prepareDoughnut } from '../../utils/
 import { StatsGroup } from './StatsGroup';
 import './Dashboard.css';
 
-/** Вспомогательная функция для отображения статуса записи */
+/** Вспомогательная функция для отображения статуса визиты */
 const getStatusText = (status) => {
     const map = {
         pending: 'Ожидает',
@@ -37,7 +37,7 @@ const Dashboard = () => {
     // Хук для загрузки аналитики с параметрами фильтрации (уже с debounce)
     const { data: analytics, loading: analyticsLoading, filters, updateFilters, reload } = useAnalytics();
 
-    // Состояния для последних записей и справочников
+    // Состояния для последних визитов и справочников
     const [recent, setRecent] = useState([]);
     const [clients, setClients] = useState([]);
     const [services, setServices] = useState([]);
@@ -45,7 +45,7 @@ const Dashboard = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 5;
 
-    // Загрузка последних записей, клиентов и услуг (один раз при монтировании)
+    // Загрузка последних визитов, клиентов и услуг (один раз при монтировании)
     useEffect(() => {
         const loadAux = async () => {
             try {
@@ -111,7 +111,7 @@ const Dashboard = () => {
             visible: dashboardVisibility.visits !== false,
             stats: [
                 { label: 'Посещения', value: summary.actualVisits || 0, change: comparison.visitsPercent },
-                { label: 'Записей', value: summary.appointments || 0 },
+                { label: 'Визитов', value: summary.appointments || 0 },
                 { label: 'Отмены', value: summary.cancellations || 0, change: summary.cancellationRatePercent },
                 { label: 'Неявки', value: summary.noShows || 0, change: summary.noShowRatePercent },
                 { label: 'Повторные', value: summary.repeatVisits || 0 },
@@ -166,7 +166,7 @@ const Dashboard = () => {
                         />
                     </Col>
                     <Col md={3} sm={6} className="mb-2">
-                        <Form.Label>Автомойка (ID)</Form.Label>
+                        <Form.Label>Организация (ID)</Form.Label>
                         <Form.Control
                             type="number"
                             placeholder="Оставьте пустым"
@@ -301,8 +301,8 @@ const Dashboard = () => {
                             <Row>
                                 <Col lg={6}>
                                     <ChartCard
-                                        title="Загрузка боксов (%)"
-                                        data={prepareBarChart(analytics?.boxUtilization, 'Загрузка боксов, %', '#3b82f6')}
+                                        title="Загрузка ресурсов (%)"
+                                        data={prepareBarChart(analytics?.boxUtilization, 'Загрузка ресурсов, %', '#3b82f6')}
                                         type="bar"
                                         yAxisLabel="Загрузка, %"
                                     />
@@ -324,7 +324,7 @@ const Dashboard = () => {
                                 <Row className="mt-3">
                                     <Col lg={6}>
                                         <ChartCard
-                                            title="Выручка по мойкам"
+                                            title="Выручка по организациям"
                                             data={prepareBarChart(analytics?.revenueByCarWash, 'Выручка, ₽', '#f59e0b', 'name', 'revenue')}
                                             type="bar"
                                             yAxisLabel="Выручка, ₽"

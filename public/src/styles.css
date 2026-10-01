@@ -176,57 +176,6 @@ body.menu-open {
   border-left: 4px solid var(--accent);
 }
 
-/* ===== КНОПКА "+ СОЗДАТЬ" ===== */
-.create-btn {
-  margin: auto auto 20px auto;
-  width: 56px;
-  height: 56px;
-  border-radius: 999px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, var(--accent), #4f46e5);
-  color: white;
-  box-shadow: 0 10px 30px rgba(79, 70, 229, 0.2);
-  border: none;
-  cursor: pointer;
-  transition: all 0.18s;
-  position: relative;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.sidebar:hover .create-btn {
-  width: calc(100% - 40px);
-  border-radius: 12px;
-  padding: 0 18px;
-}
-
-.create-btn .btn-label {
-  margin-left: 14px;
-  font-weight: 700;
-  opacity: 0;
-  transition: opacity 0.2s;
-  white-space: nowrap;
-}
-
-.sidebar:hover .create-btn .btn-label {
-  opacity: 1;
-}
-
-.create-btn i {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  transition: all 0.18s;
-}
-
-.sidebar:hover .create-btn i {
-  position: static;
-  transform: none;
-}
-
 /* ===== ВЕРХНЯЯ ПАНЕЛЬ ===== */
 .topbar {
   display: flex;
@@ -709,25 +658,6 @@ tbody tr:hover {
   .left-section {
     display: flex;
     align-items: center;
-  }
-
-  /* === КНОПКА "+ СОЗДАТЬ" НА МОБИЛКАХ === */
-  .sidebar .create-btn {
-    width: calc(100% - 40px);
-    border-radius: 12px;
-    padding: 0 18px;
-    height: 48px;
-    justify-content: center;
-    gap: 8px;
-  }
-  .sidebar .create-btn .btn-label {
-    opacity: 1;
-    margin-left: 0;
-  }
-  .sidebar .create-btn i {
-    position: static;
-    transform: none;
-    margin-right: 4px;
   }
 }
 

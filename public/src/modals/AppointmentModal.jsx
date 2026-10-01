@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import EntityModal from "../pages/components/EntityModal";
+import { useTerm } from '../hooks/useConfig';
 
 export const AppointmentModal = ({
                                      show,
@@ -11,10 +12,11 @@ export const AppointmentModal = ({
                                      cars,
                                      services,
                                      employees,
-                                     bays,
+                                     resources,
                                      onSave,
                                      loading,
                                  }) => {
+    const t = useTerm();
     // Фильтрация автомобилей по выбранному клиенту
     const filteredCars = cars.filter(car => car.clientIds?.includes(Number(form.clientId)));
 
@@ -39,39 +41,39 @@ export const AppointmentModal = ({
         {
             key: 'clientId',
             fieldType: 'select',
-            label: 'Клиент',
-            placeholder: 'Выберите клиента',
+            label: t('client'),
+            placeholder: 'Не выбрано',
             options: clients.map(c => ({ value: c.id, label: c.name })),
         },
         {
             key: 'carId',
             fieldType: 'select',
-            label: 'Авто',
+            label: t('customerObject'),
             required: false,
-            placeholder: 'Выберите авто',
+            placeholder: 'Не выбрано',
             options: filteredCars.map(c => ({ value: c.id, label: c.plate })),
         },
         {
             key: 'serviceId',
             fieldType: 'select',
-            label: 'Услуга',
-            placeholder: 'Выберите услугу',
+            label: t('service'),
+            placeholder: 'Не выбрано',
             options: services.map(s => ({ value: s.id, label: `${s.name} (${s.price} ₽)` })),
         },
         {
             key: 'employeeId',
             fieldType: 'select',
-            label: 'Сотрудник',
+            label: t('employee'),
             required: false,
-            placeholder: 'Выберите сотрудника',
+            placeholder: 'Не выбрано',
             options: employees.map(e => ({ value: e.id, label: e.name })),
         },
         {
-            key: 'washBayId',
+            key: 'resourceId',
             fieldType: 'select',
-            label: 'Место',
+            label: t('resource'),
             placeholder: 'Не выбрано',
-            options: bays.map(b => ({ value: b.id, label: b.name })),
+            options: resources.map(b => ({ value: b.id, label: b.name })),
         },
         {
             key: 'status',
@@ -108,7 +110,7 @@ export const AppointmentModal = ({
         <EntityModal
             show={show}
             onHide={onHide}
-            title={editing ? 'Редактирование записи' : 'Новая запись'}
+            title={editing ? t('visit', 'editTitle', 'Редактирование визита') : t('visit', 'createTitle', 'Новый визит')}
             fields={fields}
             form={form}
             setForm={setForm}

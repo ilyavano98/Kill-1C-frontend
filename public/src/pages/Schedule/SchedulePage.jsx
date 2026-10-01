@@ -1,16 +1,17 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Container, Button, Spinner } from 'react-bootstrap';
 import {
-    getAppointments,
+    getVisits,
     getEmployees,
-    getWashBays,
+    getResources,
     getServices,
     getClients,
     getCars,
-    updateAppointment,
+    updateVisit,
 } from '../../api/api';
 import { useNotification } from '../../components/NotificationProvider';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useTerm } from '../../hooks/useConfig';
 import { getDateObject } from '../../functions/Functions';
 import { AppointmentModal } from '../../modals/AppointmentModal';
 
@@ -129,11 +130,12 @@ const SchedulePage = () => {
     const isMobile = useMediaQuery('(max-width: 768px)');
 
     const [selectedDate, setSelectedDate] = useState(new Date());
+    const t = useTerm();
     const [viewMode, setViewMode] = useState('employees');
 
     const [appointments, setAppointments] = useState([]);
     const [employees, setEmployees] = useState([]);
-    const [washBays, setWashBays] = useState([]);
+    const [resources, setResources] = useState([]);
     const [services, setServices] = useState([]);
     const [clients, setClients] = useState([]);
     const [cars, setCars] = useState([]);
@@ -141,7 +143,7 @@ const SchedulePage = () => {
 
     // Фильтры (пустой массив = показать всех)
     const [selectedEmployeeIds, setSelectedEmployeeIds] = useState([]);
-    const [selectedWashBayIds, setSelectedWashBayIds] = useState([]);
+    const [selectedResourceIds, setSelectedResourceIds] = useState([]);
 
     // Модалка редактирования
     const [showModal, setShowModal] = useState(false);
@@ -155,7 +157,7 @@ const SchedulePage = () => {
         status: 'pending',
         price: '',
         comment: '',
-        washBayId: '',
+        resourceId: '',
     });
 
     // Активный DnD элемент
@@ -170,13 +172,13 @@ const SchedulePage = () => {
             try {
                 const [empRes, baysRes, servicesRes, clientsRes, carsRes] = await Promise.all([
                     getEmployees(),
-                    getWashBays(),
+                    getResources(),
                     getServices(),
                     getClients(),
                     getCars(),
                 ]);
                 setEmployees(Array.isArray(empRes) ? empRes : empRes?.data || []);
-                setWashBays(Array.isArray(baysRes) ? baysRes : baysRes?.data || []);
+                setResources(Array.isArray(baysRes) ? baysRes : baysRes?.data || []);
                 setServices(Array.isArray(servicesRes) ? servicesRes : servicesRes?.data || []);
                 setClients(Array.isArray(clientsRes) ? clientsRes : clientsRes?.data || []);
                 setCars(Array.isArray(carsRes) ? carsRes : carsRes?.data || []);
@@ -190,22 +192,24 @@ const SchedulePage = () => {
         load();
     }, [addNotification]);
 
-    // ---------- ЗАГРУЗКА ЗАПИСЕЙ ----------
-    const loadAppointments = useCallback(async () => {
+    // ---------- ЗАГРУЗКА ВИЗИТОВ ----------
+    // Запрашиваем только визиты выбранного дня (включительные границы, YYYY-MM-DD)
+    const loadAppointments = useCallback(async (date = selectedDate) => {
         try {
-            const res = await getAppointments();
+            const dateKey = formatDateKey(date);
+            const res = await getVisits({ dateFrom: dateKey, dateTo: dateKey });
             setAppointments(Array.isArray(res) ? res : res?.data || []);
         } catch (e) {
             console.error('LOAD APPOINTMENTS ERROR:', e);
-            addNotification('Ошибка загрузки записей', 'danger');
+            addNotification('Ошибка загрузки визитов', 'danger');
         }
-    }, [addNotification]);
+    }, [addNotification, selectedDate]);
 
     useEffect(() => {
         loadAppointments();
     }, [loadAppointments]);
 
-    // ---------- ЗАПИСИ НА ВЫБРАННУЮ ДАТУ ----------
+    // ---------- ВИЗИТЫ НА ВЫБРАННУЮ ДАТУ ----------
     const dayAppointments = useMemo(() => {
         const dateKey = formatDateKey(selectedDate);
         return appointments.filter((a) => {
@@ -231,16 +235,16 @@ const SchedulePage = () => {
             }));
         }
         const list =
-            selectedWashBayIds.length > 0
-                ? washBays.filter((b) => selectedWashBayIds.includes(b.id))
-                : washBays;
+            selectedResourceIds.length > 0
+                ? resources.filter((b) => selectedResourceIds.includes(b.id))
+                : resources;
         return list.map((b) => ({
             id: b.id,
-            type: 'washbay',
-            label: b.name || `Место #${b.id}`,
+            type: 'resource',
+            label: b.name || `${t('resource')} #${b.id}`,
             subtitle: '',
         }));
-    }, [viewMode, employees, washBays, selectedEmployeeIds, selectedWashBayIds]);
+    }, [viewMode, employees, resources, selectedEmployeeIds, selectedResourceIds]);
 
     // ---------- НАВИГАЦИЯ ----------
     const prevDay = () =>
@@ -289,7 +293,7 @@ const SchedulePage = () => {
 
     const getColumnAppointments = (column) =>
         dayAppointments.filter((a) =>
-            column.type === 'employee' ? a.employeeId === column.id : a.washBayId === column.id
+            column.type === 'employee' ? a.employeeId === column.id : a.resourceId === column.id
         );
 
     // ---------- DnD ----------
@@ -317,9 +321,9 @@ const SchedulePage = () => {
         const overId = String(over.id);
         if (!overId.startsWith('col-')) return;
 
-        // col-employee-3 или col-washbay-5
+        // col-employee-3 или col-resource-5
         const parts = overId.split('-');
-        const targetType = parts[1]; // 'employee' | 'washbay'
+        const targetType = parts[1]; // 'employee' | 'resource'
         const targetId = Number(parts[2]);
         if (!targetType || !targetId) return;
 
@@ -329,21 +333,21 @@ const SchedulePage = () => {
             return;
         }
 
-        const currentField = targetType === 'employee' ? 'employeeId' : 'washBayId';
+        const currentField = targetType === 'employee' ? 'employeeId' : 'resourceId';
         if (appointment[currentField] === targetId) return; // ничего не изменилось
 
         // Отправляем обновление
         try {
             const payload = { ...appointment, [currentField]: targetId };
-            await updateAppointment(appointment.id, payload);
+            await updateVisit(appointment.id, payload);
             // Оптимистично обновляем локально
             setAppointments((prev) =>
                 prev.map((a) => (a.id === appointment.id ? { ...a, [currentField]: targetId } : a))
             );
-            addNotification('Запись перемещена', 'success');
+            addNotification('Визит перемещён', 'success');
         } catch (e) {
             console.error('DRAG UPDATE ERROR:', e);
-            addNotification('Ошибка перемещения записи', 'danger');
+            addNotification('Ошибка перемещения визита', 'danger');
             await loadAppointments();
         }
     };
@@ -360,7 +364,7 @@ const SchedulePage = () => {
             status: appointment.status || 'pending',
             price: appointment.price || '',
             comment: appointment.comment || '',
-            washBayId: appointment.washBayId || '',
+            resourceId: appointment.resourceId || '',
         });
         setShowModal(true);
     };
@@ -368,8 +372,8 @@ const SchedulePage = () => {
     const handleModalSave = async (payload) => {
         if (!editing) return;
         try {
-            await updateAppointment(editing.id, { ...payload, price: Number(payload.price) });
-            addNotification('Запись обновлена', 'success');
+            await updateVisit(editing.id, { ...payload, price: Number(payload.price) });
+            addNotification('Визит обновлён', 'success');
             setShowModal(false);
             setEditing(null);
             await loadAppointments();
@@ -381,7 +385,7 @@ const SchedulePage = () => {
 
     // ---------- ОПЦИИ ДЛЯ ФИЛЬТРА ----------
     const employeeFilterOptions = employees.map((e) => ({ value: e.id, label: e.name }));
-    const washBayFilterOptions = washBays.map((b) => ({ value: b.id, label: b.name }));
+    const resourceFilterOptions = resources.map((b) => ({ value: b.id, label: b.name }));
 
     if (loading) {
         return (
@@ -420,10 +424,10 @@ const SchedulePage = () => {
                         </Button>
                         <Button
                             size="sm"
-                            variant={viewMode === 'washbays' ? 'primary' : 'outline-secondary'}
-                            onClick={() => setViewMode('washbays')}
+                            variant={viewMode === 'resources' ? 'primary' : 'outline-secondary'}
+                            onClick={() => setViewMode('resources')}
                         >
-                            <i className="bi bi-geo-alt me-1"></i> Боксы
+                            <i className="bi bi-geo-alt me-1"></i> {t('resource', 'plural')}
                         </Button>
                     </div>
                 </div>
@@ -442,10 +446,10 @@ const SchedulePage = () => {
                         ) : (
                             <SelectSearch
                                 isMulti
-                                options={washBayFilterOptions}
-                                value={selectedWashBayIds}
-                                onChange={(vals) => setSelectedWashBayIds(vals || [])}
-                                placeholder="Фильтр: все боксы"
+                                options={resourceFilterOptions}
+                                value={selectedResourceIds}
+                                onChange={(vals) => setSelectedResourceIds(vals || [])}
+                                placeholder={`Фильтр: все ${t('resource', 'plural').toLowerCase()}`}
                                 isClearable
                             />
                         )}
@@ -459,7 +463,7 @@ const SchedulePage = () => {
                     <p className="text-muted">
                         {viewMode === 'employees'
                             ? 'Нет доступных сотрудников.'
-                            : 'Нет доступных боксов.'}
+                            : `Нет доступных ${t('resource', 'plural').toLowerCase()}.`}
                     </p>
                 </div>
             ) : (
@@ -534,7 +538,7 @@ const SchedulePage = () => {
                                                     minute: '2-digit',
                                                 })
                                                 : '';
-                                            const serviceName = getServiceName(appointment.serviceId) || 'Запись';
+                                            const serviceName = getServiceName(appointment.serviceId) || 'Визит';
                                             const clientName = getClientName(appointment.clientId);
 
                                             return (
@@ -581,7 +585,7 @@ const SchedulePage = () => {
                                         }) || ''}
                                     </div>
                                     <div className="schedule-event-title">
-                                        {getServiceName(activeDrag.serviceId) || 'Запись'}
+                                        {getServiceName(activeDrag.serviceId) || 'Визит'}
                                     </div>
                                 </div>
                             ) : null}
@@ -593,7 +597,7 @@ const SchedulePage = () => {
               <span className="text-muted">
                 График работы на {formatDateTitle(selectedDate)} не заполнен.
                 <br />
-                <small>Добавьте запись в календарь.</small>
+                <small>Добавьте визит в календарь.</small>
               </span>
                         </div>
                     )}
@@ -614,7 +618,7 @@ const SchedulePage = () => {
                 cars={cars}
                 services={services}
                 employees={employees}
-                bays={washBays}
+                resources={resources}
                 onSave={handleModalSave}
                 loading={false}
             />
